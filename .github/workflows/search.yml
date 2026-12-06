@@ -1,0 +1,74 @@
+name: search
+
+# 🔎 The dashboard's Search page starts this (or press "Run workflow" here and paste the code the page gives you).
+# The request arrives ENCRYPTED: the repository is public, so it is never written anywhere in readable form.
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: "Search code from the dashboard (or a plain request)"
+        required: true
+        type: string
+
+run-name: Search
+
+permissions:
+  contents: write            # save the encrypted results
+  pages: write               # republish the dashboard
+  id-token: write
+
+concurrency:
+  group: search              # one search at a time; the 3-hourly run is never blocked by a search
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
+    env:
+      SEARCH_REQUEST: ${{ inputs.request }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}      # optional, free: makes searches much more thorough
+      SEARCH_TOKEN: ${{ secrets.SEARCH_TOKEN }}          # optional: one-tap searches from the dashboard
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+      GMAIL_WEBAPP_URL: ${{ secrets.GMAIL_WEBAPP_URL }}
+      GMAIL_WEBAPP_KEY: ${{ secrets.GMAIL_WEBAPP_KEY }}
+      DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Decrypt CV
+        run: python -m agent.secure unlock
+      - name: Search
+        run: python -m agent.search     # reads SEARCH_REQUEST; never prints it
+        timeout-minutes: 20
+      - name: Save results (encrypted)
+        run: |
+          git config user.name "job-agent-bot"
+          git config user.email "job-agent-bot@users.noreply.github.com"
+          git add state/searches.enc
+          git diff --cached --quiet || git commit -m "update search results"
+          for i in 1 2 3; do git pull --rebase -X theirs origin main && git push && break; sleep 10; done
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b  # v5.0.0
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3.0.1
+        with:
+          path: site
+      - id: deploy1
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4.0.5
+        continue-on-error: true
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 90
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4.0.5

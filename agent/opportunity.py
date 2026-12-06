@@ -174,6 +174,15 @@ def apply(r: dict, today: str = "") -> dict:
     el = r["elig"] = eligibility(r, text)
     fund = r["funding"] = funding(text, typ)
     fee = "" if NO_FEE.search(text) else _find(text, FEES)
+    # Search results: the AI read the page and its quotes were checked against the page text (search.record).
+    # They fill in what the rules above could not tell; a sentence found by the rules is kept first.
+    ai_el = r.get("ai_elig")
+    if ai_el and el["tunisia"] == "unknown":
+        el = r["elig"] = dict(ai_el)
+    for k, v in (r.get("ai_funding") or {}).items():
+        if k in fund and fund[k]["status"] in ("unknown", "claimed"):
+            fund[k] = dict(v)
+    fee = fee or r.get("ai_fee", "")
     r["fees"] = fee
     ev = [{"field": "eligibility", "quote": el["quote"], "url": url if el["source"] == "posting" else ""}] if el["quote"] else []
     ev += [{"field": k, "quote": v["quote"], "url": url} for k, v in fund.items() if v["quote"]]
@@ -197,6 +206,9 @@ def apply(r: dict, today: str = "") -> dict:
                 unclear = [k for k in unclear if k != "tuition"]
             if unclear:
                 why.append("Funding unclear: " + ", ".join(unclear))
+            unpaid = [k for k in ("tuition", "travel", "accommodation", "stipend") if fund[k]["status"] == "no"]
+            if unpaid:
+                why.append("Not paid for: " + ", ".join(unpaid))
             if not r.get("deadline"):
                 why.append("No deadline found")
         verdict = "check" if why else "verified"

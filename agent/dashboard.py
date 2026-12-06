@@ -11,11 +11,12 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, opportunity, profile, secure, tailor
+from . import enrich, opportunity, profile, search, secure, tailor
 from .sources import Job
 
 ROOT = Path(__file__).resolve().parent.parent
 STORE = ROOT / "state" / "listings.enc"
+SEARCHES = ROOT / "state" / "searches.enc"
 SITE = ROOT / "site"
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 STATIC = Path(__file__).with_name("static")
@@ -49,6 +50,48 @@ def save(listings: dict[str, dict]) -> None:
     STORE.parent.mkdir(exist_ok=True)
     blob = secure.encrypt(json.dumps(keep, ensure_ascii=False).encode("utf-8"), secure.password())
     STORE.write_text(json.dumps(blob), encoding="utf-8")
+
+
+def load_searches(path: Path = SEARCHES) -> list[dict]:
+    """Saved Search-page results (newest first). On GitHub, the newest copy on main is used: a search may have
+    finished while this run was working."""
+    import shutil
+    import subprocess
+    git = shutil.which("git") or "git"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if os.getenv("GITHUB_ACTIONS") and path == SEARCHES:
+        try:
+            subprocess.run([git, "fetch", "-q", "origin", "main"], cwd=ROOT, timeout=60, check=True)  # noqa: S603 - fixed arguments
+            remote = subprocess.run([git, "show", "origin/main:state/searches.enc"], cwd=ROOT, timeout=30,  # noqa: S603
+                                    capture_output=True, text=True)
+            if remote.returncode == 0 and remote.stdout.strip():
+                text = remote.stdout
+        except Exception as ex:
+            print(f"  could not refresh saved searches: {ex}")
+    if not text.strip():
+        return []
+    try:
+        return json.loads(secure.decrypt(json.loads(text), secure.password()))
+    except Exception as ex:
+        print(f"  saved searches unreadable: {ex}")
+        return []
+
+
+def save_searches(rows: list[dict], path: Path = SEARCHES) -> None:
+    path.parent.mkdir(exist_ok=True)
+    blob = secure.encrypt(json.dumps(rows, ensure_ascii=False).encode("utf-8"), secure.password())
+    path.write_text(json.dumps(blob), encoding="utf-8")
+
+
+def search_rows(searches: list[dict], listings: dict) -> list[dict]:
+    """Search results as dashboard listings (a result already on the board is shown once, from the board)."""
+    out, ids = [], set(listings)
+    for s in searches:
+        for r in s.get("results", []):
+            if r.get("id") not in ids:
+                ids.add(r["id"])
+                out.append(dict(r))
+    return out
 
 
 def record(j: Job, ai: dict | None) -> dict:
@@ -103,7 +146,7 @@ def _unique(rows: list[dict]) -> list[dict]:
 
 # Only the page's own inline script may run (pinned by hash); data can only be sent to Gemini and your Apps Script.
 CSP = ("default-src 'none'; script-src {script}; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://script.google.com "
+       "font-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.github.com https://script.google.com "
        "https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; "
        "frame-src 'none'; worker-src 'none'; manifest-src 'self'")
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
@@ -116,16 +159,25 @@ def with_csp(html: str) -> str:
     return html.replace("__CSP__", CSP.format(script=hashes or "'none'"), 1)
 
 
-def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None) -> Path:
+def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None, searches: list | None = None) -> Path:
     applicant_file = ROOT / "cv" / "applicant.yaml"
     applicant = yaml.safe_load(applicant_file.read_text(encoding="utf-8")) if applicant_file.exists() else {}
     today = datetime.now(UTC).date().isoformat()
+    searches = load_searches() if searches is None else searches
+    found = [opportunity.apply(enrich.apply(r), today) for r in search_rows(searches, listings)]
     payload = {
         "generated": datetime.now(UTC).isoformat(),
-        "listings": _unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]),
+        "listings": _unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found,
         "responses": responses or [],
         "categories": [c["name"] for c in cfg.get("categories", [])],
         "types": opportunity.TYPES,
+        "searches": [{k: s.get(k) for k in ("id", "q", "title", "type", "must", "at", "web", "pages", "dropped")}
+                     | {"results": [r["id"] for r in s.get("results", [])]} for s in searches],
+        # Search page: requests are encrypted with this key before they reach the public repo
+        "search_key": base64.b64encode(search.search_key()).decode() if os.getenv("DASHBOARD_PASSWORD") else "",
+        "dispatch": ({"repo": os.environ["GITHUB_REPOSITORY"], "token": os.environ["SEARCH_TOKEN"]}
+                     if os.getenv("SEARCH_TOKEN") and os.getenv("GITHUB_REPOSITORY") else None),
+        "repo": os.getenv("GITHUB_REPOSITORY", "dorablg/job-agent"),
         "living_profile": profile.for_dashboard(),
         "applicant": applicant or {},
         "cv": cv_text[:12000],

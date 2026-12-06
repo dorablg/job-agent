@@ -64,6 +64,7 @@ jobs:
       ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
       JOOBLE_API_KEY: ${{ secrets.JOOBLE_API_KEY }}
       REED_API_KEY: ${{ secrets.REED_API_KEY }}
+      SEARCH_TOKEN: ${{ secrets.SEARCH_TOKEN }}          # optional: one-tap searches from the dashboard
       DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
       PYTHONUNBUFFERED: "1"      # live logs, one line at a time
     steps:

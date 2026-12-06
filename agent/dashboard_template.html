@@ -368,6 +368,10 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .prow span{color:var(--muted);font-size:13px}
 @media (max-width:560px){.prow{grid-template-columns:1fr auto}.prow span{grid-column:1/-1}.mail{grid-template-columns:40px 1fr}.mail .act{grid-column:1/-1}.paper{padding:20px}}
 .bm{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:10px 18px;border-radius:11px;font-weight:750;cursor:grab}
+.sbar{display:flex;gap:8px}.sbar input{flex:1;min-width:0}
+.sres{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.sact{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.shead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (max-width:640px){.sres{flex-direction:column}.sact{flex-direction:row;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -407,6 +411,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
     <nav class="nav" id="nav">
       <button data-view="swipe"><b class="ni">💘</b><span>Swipe</span></button>
       <button data-view="discover" class="on"><b class="ni">🔎</b><span>Discover</span></button>
+      <button data-view="search"><b class="ni">🧭</b><span>Search</span></button>
       <button data-view="pipeline"><b class="ni">📊</b><span class="nl-long">Applications</span><span class="nl-short">Applied</span> <span class="count hidden" id="inboxCount"></span></button>
       <button data-view="profile"><b class="ni">👤</b><span>Profile</span></button>
     </nav>
@@ -460,6 +465,12 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
       <div class="board hidden" id="board"></div>
       <div id="ap-emails" class="hidden"></div>
       <p class="muted" id="dbnote" style="font-size:12px;margin-top:14px"></p>
+    </section>
+
+    <!-- SEARCH -->
+    <section id="v-search" class="hidden">
+      <header class="phead"><div><h1>Search anything</h1><p>Jobs, fellowships, scholarships, conferences, ways to work abroad. Flous opens the official pages, checks Tunisia eligibility and funding, and quotes the page for every claim.</p></div></header>
+      <div id="search"></div>
     </section>
 
     <!-- INBOX -->
@@ -705,13 +716,13 @@ function init(){
   $("#csvBtn").onclick = exportCsv;
   renderProfile(); renderAll();
   dbLoad();
-  const hash = decodeURIComponent(location.hash.slice(1)); if(hash && L().some(r => r.id === hash)) openDrawer(hash);
+  const hash = decodeURIComponent(location.hash.slice(1)); if(hash === "search") go("search"); else if(hash && L().some(r => r.id === hash)) openDrawer(hash);
 }
 function go(v){
   if(v === "inbox"){ v = "pipeline"; pv = "emails"; }   // the old Inbox / Tracker tab lives inside Applications now
   view = v; document.body.dataset.view = v;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  ["swipe","discover","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
+  ["swipe","discover","search","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
   renderAll(); window.scrollTo(0,0);
 }
 function renderAll(){
@@ -719,6 +730,7 @@ function renderAll(){
   if(view === "discover"){ renderFilters(); renderCats(); renderCards(); }
   if(view === "pipeline") renderBoard();
   if(view === "swipe") renderSwipe();
+  if(view === "search") renderSearch();
 
   const nNew = (D.responses||[]).filter(m => m.date > lastSeen).length;
   $("#inboxCount").textContent = nNew; $("#inboxCount").classList.toggle("hidden", !nNew);
@@ -1002,7 +1014,7 @@ function tabOverview(r){
 function evidenceHTML(r){
   if(!r.elig) return "";
   const E = {yes:"✅ Open to Tunisia", no:"⛔ Not open to Tunisia", unknown:"❔ Not stated: check before applying"};
-  const FS = {covered:"✅ Covered", partial:"🟡 Partly covered", claimed:"❔ Says “fully funded”, no detail", unknown:"— Not stated"};
+  const FS = {covered:"✅ Covered", partial:"🟡 Partly covered", claimed:"❔ Says “fully funded”, no detail", no:"✖ Not paid", unknown:"— Not stated"};
   const fund = Object.entries(r.funding || {}).filter(([k, v]) => v.status !== "unknown" || (typeOf(r) !== "job" && ["tuition","travel","accommodation","stipend"].includes(k) && !(typeOf(r) === "conference" && k === "tuition")));
   return `<div class="sec"><h3>${VERDICT[r.verdict] ? VERDICT[r.verdict][1] : "Verification"}</h3>
     ${r.verdict_why ? `<p class="muted" style="margin:0 0 8px">${esc(r.verdict_why)}</p>` : ""}
@@ -1635,6 +1647,75 @@ function renderEmails(){
 function renderInbox(){ pv = "emails"; go("pipeline"); }
 
 /* ---------- profile + bookmarklet ---------- */
+/* ---------- Search page ----------
+   The request is encrypted here (AES-GCM, with a key derived from your password) before it reaches GitHub:
+   the repository is public, so it is never visible there in readable form. */
+const EXAMPLES = ["Paid international AI conferences 2027 with travel grants", "Fully funded AI master's scholarships open to Tunisians",
+  "Remote fintech support jobs paid in EUR open to Africa", "Legal ways to work in Bali or Southeast Asia", "AI safety fellowships with a stipend"];
+let searchOpen = null;
+async function sealRequest(q){
+  const key = await crypto.subtle.importKey("raw", b64(D.search_key), "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv}, key, new TextEncoder().encode(q)));
+  const enc = u => btoa(String.fromCharCode(...u));
+  return btoa(JSON.stringify({iv: enc(iv), ct: enc(ct)}));
+}
+async function startSearch(q){
+  q = q.trim(); if(q.length < 4) return toast("Type a bit more first");
+  if(!D.search_key) return toast("Search needs the dashboard password set on GitHub");
+  const code = await sealRequest(q);
+  const pend = store("searchPending") || []; pend.unshift({q, at: new Date().toISOString()}); store("searchPending", pend.slice(0, 5));
+  if(D.dispatch){
+    try{
+      const res = await fetch(`https://api.github.com/repos/${D.dispatch.repo}/actions/workflows/search.yml/dispatches`, {method: "POST",
+        headers: {"Authorization": "Bearer " + D.dispatch.token, "Accept": "application/vnd.github+json"},
+        body: JSON.stringify({ref: "main", inputs: {request: code}})});
+      if(res.ok){ toast("🔎 Searching… results in about 5 minutes (Telegram tells you)"); renderSearch(); return; }
+    }catch(e){}
+    toast("Couldn't start it directly: use the steps below");
+  }
+  $("#srun").innerHTML = `<div class="sec" style="border-color:var(--accent)"><b>Two taps to start it on GitHub</b>
+    <ol style="margin:8px 0 0;padding-left:18px"><li>Copy your search code (it's encrypted: nobody else can read it). <button class="btn small" id="scopy">📋 Copy code</button></li>
+    <li>Open <a href="https://github.com/${esc(D.repo)}/actions/workflows/search.yml" target="_blank" rel="noopener">GitHub → search</a>, press <b>Run workflow</b>, paste the code, press the green <b>Run workflow</b>.</li></ol>
+    <p class="muted" style="margin:8px 0 0">Results appear here in about 5 minutes and Telegram tells you. To make this one tap, see “One-tap searches” below.</p></div>`;
+  $("#scopy").onclick = () => copy(code, "Search code copied ✔");
+}
+function resultRow(r){
+  return `<div class="sres"><div style="min-width:0"><b>${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.company || "")}${r.location ? " · " + esc(r.location) : ""}${r.deadline ? " · ⏰ " + fmtDate(r.deadline) : ""}</div>
+    ${r.summary ? `<p style="margin:6px 0;font-size:13.5px">${esc(r.summary)}</p>` : ""}<div class="badges">${badges(r)}</div>
+    ${r.verdict_why ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${VERDICT[r.verdict] ? VERDICT[r.verdict][1].split(" ")[0] : ""} ${esc(r.verdict_why)}</div>` : ""}</div>
+    <div class="sact"><button class="btn small primary" data-open="${esc(r.id)}">Open & prepare</button><button class="btn small" data-track="${esc(r.id)}">${st(r.id) === "saved" ? "⭐ Tracked" : "☆ Track"}</button>
+    ${safeUrl(r.url) ? `<a class="btn small ghost" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">↗ Official page</a>` : ""}</div></div>`;
+}
+function renderSearch(){
+  const S = D.searches || [], byId = Object.fromEntries(L().map(r => [r.id, r]));
+  const done = new Set(S.map(x => x.q)), pend = (store("searchPending") || []).filter(p => !done.has(p.q) && (Date.now() - new Date(p.at)) < 36e5);
+  const web = S.length ? S[0].web : false;
+  searchOpen = searchOpen || (S[0] && S[0].id);
+  $("#search").innerHTML = `<div class="sec"><form id="sform" class="sbar"><input type="search" id="sq" placeholder="e.g. paid AI conferences in Europe 2027 with travel grants" autocomplete="off"><button class="btn primary">🔎 Search</button></form>
+      <div class="chips" style="margin-top:10px">${EXAMPLES.map(e => `<button class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div>
+      ${S.length && !web ? `<p class="muted" style="font-size:12.5px;margin:8px 0 0">⚠️ Web search engine not connected: searching trusted opportunity sites and job boards only. Add a free Tavily key for full web search (see below).</p>` : ""}
+      <div id="srun"></div>
+      ${pend.map(p => `<div class="sec" style="margin-top:10px"><b>⏳ Searching: ${esc(p.q)}</b><p class="muted" style="margin:4px 0 0">Started ${fmtDate(p.at)}. Reload this page in a few minutes.</p></div>`).join("")}</div>
+    ${S.map(x => { const rows = (x.results || []).map(id => byId[id]).filter(Boolean);
+      const g = k => rows.filter(r => (r.verdict || "check") === k);
+      const open = searchOpen === x.id;
+      return `<div class="sec"><div class="shead" data-sid="${esc(x.id)}" style="cursor:pointer"><b>${open ? "▾" : "▸"} ${esc(x.title || x.q)}</b>
+        <span class="muted" style="font-size:12.5px">${esc((D.types||{})[x.type] || "")} · ${fmtDate(x.at)} · ✅ ${g("verified").length} · ❔ ${g("check").length} · ⛔ ${g("rejected").length}</span></div>
+        ${open ? `${x.must ? `<p class="muted" style="font-size:12.5px;margin:6px 0">Looked for: ${esc(x.must)} · ${x.pages} pages read</p>` : ""}
+          ${[["verified","✅ Verified"],["check","❔ Needs checking"],["rejected","⛔ Rejected"]].map(([k,t]) => g(k).length ? `<h3 style="margin:14px 0 6px">${t} (${g(k).length})</h3>${g(k).map(resultRow).join("")}` : "").join("")}
+          ${!rows.length ? `<p class="muted">Nothing specific and open was found. Try other words${web ? "" : ", or connect the web search engine"}.</p>` : ""}
+          ${(x.dropped||[]).length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Skipped pages (${x.dropped.length}): lists, news, expired or off-topic</summary>${x.dropped.map(d => `<div style="font-size:12.5px;margin:4px 0">${esc(d.title)} ${safeUrl(d.url) ? `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">↗</a>` : ""}</div>`).join("")}</details>` : ""}` : ""}</div>`; }).join("")}
+    <div class="sec"><details><summary style="cursor:pointer"><b>⚙️ Make search better (optional, free)</b></summary>
+      <p style="margin:8px 0 4px"><b>Full web search:</b> create a free account at tavily.com (1,000 searches a month, no card), copy the API key, then on GitHub: repository → Settings → Secrets and variables → Actions → New secret named <code>TAVILY_API_KEY</code>. ${web ? "✅ Connected." : "Not connected yet."}</p>
+      <p style="margin:8px 0 0"><b>One-tap searches:</b> on GitHub create a fine-grained token for this repository only with <i>Actions: read and write</i>, and save it as the secret <code>SEARCH_TOKEN</code>. ${D.dispatch ? "✅ Connected." : "Not connected yet: searches use the copy-and-paste steps."}</p></details></div>`;
+  const f = $("#sform"); f.onsubmit = e => { e.preventDefault(); startSearch($("#sq").value); };
+  $("#search").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("#sq").value = b.dataset.ex; $("#sq").focus(); });
+  $("#search").querySelectorAll("[data-sid]").forEach(h => h.onclick = () => { searchOpen = searchOpen === h.dataset.sid ? "-" : h.dataset.sid; renderSearch(); });
+  $("#search").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openDrawer(b.dataset.open));
+  $("#search").querySelectorAll("[data-track]").forEach(b => b.onclick = () => { setStatus(b.dataset.track, "saved"); toast("⭐ Tracked in My applications"); renderSearch(); });
+}
+
 /* The living profile: what every CV and letter is written from, and the facts waiting for your approval. */
 function renderLiving(){
   const P = D.living_profile || {};

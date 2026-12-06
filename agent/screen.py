@@ -23,43 +23,42 @@ remote work from Tunisia is fine).
   Google Gen AI, Oracle Cloud AI Associate, Cisco cybersecurity intro.
 - Languages: Arabic (native), French (advanced), English (C1). No German, Italian, Dutch, Spanish, etc."""
 
-TARGETS = """PRIORITY RIGHT NOW: she needs to start earning money soon. Prefer PAID work she can start quickly:
-paid internships, junior roles (remote or on-site), part-time jobs and contract / freelance work (AI training and
-evaluation, data annotation, Python / data / ML contracts, QA). Unpaid internships are rejected.
+TARGETS = """PRIORITY RIGHT NOW: she needs a PAID job quickly: a remote job she can do from Tunisia, or a full-time /
+part-time job in Tunisia. Rank paid, junior, start-soon work highest. Unpaid internships are rejected.
 
-TUNISIA: she lives in Sousse and studies engineering, so jobs and internships IN TUNISIA are wanted: on-site (Sousse,
-Monastir, Tunis), hybrid or remote. Keep junior roles in data, AI, software, QA, technical support, fintech, business
-analysis, and stages / PFE (end-of-studies internships) and SIVP contracts. French-language postings are fine. Reject
-Tunisian roles in sales, call centres, accounting, industrial maintenance and manufacturing.
+ELIGIBILITY (strict): she lives in Sousse, Tunisia. Keep ONLY (a) jobs in Tunisia (on-site, hybrid or remote),
+(b) remote jobs open to Tunisia, Africa, MENA, EMEA or worldwide / contractors anywhere, or (c) jobs abroad that
+clearly offer visa sponsorship or relocation. Reject remote jobs limited to other countries (US/UK/EU residents only,
+"must live in ..."), and on-site jobs abroad with no sponsorship (including French alternance).
 
 WHAT SHE WANTS (keep these):
-- Machine learning / deep learning / AI / data science / data analyst roles at junior, graduate or intern level,
-  including AI research assistant roles and AI startups, and AI applied to finance/fintech.
+- Machine learning / AI / data science / data analyst / Python / software roles at junior, graduate or intern level,
+  including AI startups and AI in finance.
 - Fintech & banking operations: payments operations, fraud, KYC/AML, disputes/chargebacks, risk/transaction monitoring.
-- TECHNICAL support and operations only: application/production support, technical support engineer/analyst,
-  implementation/integration support, technical operations, service desk analyst with IT/technical scope, QA/testing.
+- Technical support and operations: application/production support, technical support engineer/analyst,
+  implementation/integration support, service desk, QA/testing.
+- CUSTOMER SUPPORT & BACK OFFICE, but only GOOD ones for her: she did a year of PayPal disputes/limitations/investigations
+  and mentored 3 teams. Keep support, customer success, back-office, KYC, disputes, trust & safety roles at fintech,
+  payments, banks, SaaS, AI, gaming, e-commerce or tech companies, especially French/Arabic/English bilingual ones
+  and remote ones paid in EUR/USD. In Tunisia, keep them when the client or company is a fintech, bank, telecom or
+  tech product (not cold-call telesales).
 - Contract, freelance and part-time paid work that uses her skills: AI trainer / evaluator / red-teamer, data annotation
-  & quality, prompt writing, Python / SQL / data / ML gigs, coding review, French/Arabic AI evaluation, tutoring code.
-- Other roles she could realistically get with this exact background (e.g. junior solutions/customer-success engineer,
-  junior business/product analyst in fintech or SaaS, trust & safety, AI trainer/evaluator, tech/AI consulting graduate roles).
-- Events: AI / tech conferences, summits, hackathons, summer/winter schools, bootcamps, workshops (fully funded, partly
-  funded OR free; online or in person), including AI applied to other fields (health, climate, agriculture, education,
-  finance), and calls for volunteers / ambassadors / organizers / student volunteers at tech & AI events.
-- Alternance / apprenticeship / work-study (mostly France, French is fine for her) and English-speaking "working
-  student" roles in tech, data, AI, support or fintech: KEEP them (she is very interested). Note in "why" that a
-  French alternance needs enrolment in a partner school / programme (she would apply via Campus France).
-- Scholarships, fellowships and exchange programs open to Tunisian / African / international students, preferably in
-  CS, AI, data, engineering, fintech or general leadership/STEM.
+  & quality, prompt writing, Python / SQL / data / ML gigs, coding review, French/Arabic AI evaluation.
+- Other roles she could realistically get with this background (junior solutions/customer-success engineer, junior
+  business/product analyst in fintech or SaaS, trust & safety, tech/AI consulting graduate roles).
+- Scholarships and fellowships with a stipend open to Tunisians (lower priority than jobs).
 
 REJECT:
-- Front-office / call-centre customer service: customer service or support representative/agent/advisor, chat support,
-  call centre, receptionist, front desk, telesales, data entry, virtual assistant, content moderation (not her career).
-- Unpaid internships and unpaid "opportunities" (volunteer roles at tech/AI EVENTS are fine).
+- Events of any kind: hackathons, conferences, meetups, workshops, GDG / Google Developer Group events, webinars,
+  bootcamps, volunteer / ambassador / organizer calls.
+- Sales, telesales, cold calling, appointment setting, debt collection, retail, receptionist / front desk, hospitality,
+  healthcare support, and support jobs at companies unrelated to tech/finance (e.g. a furniture shop's call centre).
+- Unpaid internships and unpaid "opportunities".
 - Other fields (biology/chemistry/pharma lab science, marine, mechanical/electrical/networking hardware, ERP like SAP /
-  PeopleSoft / Oracle EBS, legal, journalism, arts, peace studies, medicine, public-sector policy consulting, sales).
-- Senior / lead / 3+ years required, PhD-required or academic staff posts (postdoc, lecturer, visiting scholar for faculty).
+  PeopleSoft / Oracle EBS, legal, journalism, arts, medicine, public-sector policy, sales).
+- Senior / lead / 3+ years required, PhD-required or academic staff posts.
 - Postings written in or requiring a language she doesn't speak (German, Italian, Dutch, ...). French is FINE.
-- Opportunities limited to nationalities she doesn't have (e.g. only Nigerians, US citizens, EU citizens, nationals).
+- Opportunities limited to nationalities she doesn't have.
 - Paid courses, generic advice/listicle articles, expired programs."""
 
 PROMPT = """You screen opportunities for one person. Be strict: she said she keeps getting irrelevant results.
@@ -69,14 +68,13 @@ PROMPT = """You screen opportunities for one person. Be strict: she said she kee
 {targets}
 
 For EACH opportunity below decide:
-- "keep": true only if it matches what she wants AND she has a realistic chance (or is clearly eligible, for events,
-  scholarships and exchanges).
+- "keep": true only if it matches what she wants, she is ELIGIBLE from Tunisia (see above) AND she has a realistic chance.
 - "chance": 0-100, her realistic chance of being shortlisted / accepted on SKILLS AND EXPERIENCE alone
   (do not lower it for visas — that is reported separately).
 - "visa": "none" (remote / no visa needed), "offered" (sponsorship or relocation mentioned), "needed" (on-site abroad,
   nothing said), or "blocked" (says no sponsorship / must already have the right to work there).
 - "family": one of ml_ai, data, fintech_ops, back_office, tech_support, ticketing, research, consulting, analyst,
-  event, volunteer_organizer, scholarship, exchange, part_time, other.
+  customer_support, scholarship, part_time, other.
 - "why": max 12 words, concrete (what fits or what blocks her).
 
 Opportunities:
@@ -85,6 +83,7 @@ Opportunities:
 Return ONLY JSON: {{"results": [{{"id": "<id>", "keep": true, "chance": 70, "family": "ml_ai", "visa": "none", "why": "..."}}]}}"""
 
 LITE = ["gemini-3.5-flash-lite"]
+VERSION = 2   # raise when TARGETS change: every listing is screened again with the new rules
 
 
 def _item(r: dict) -> str:
@@ -116,7 +115,7 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
                     chance = 0
                 out[x["id"]] = {"keep": bool(x.get("keep")), "chance": chance,
                                 "family": str(x.get("family", "other"))[:24], "why": str(x.get("why", ""))[:120],
-                                "visa": str(x.get("visa", ""))[:10]}
+                                "visa": str(x.get("visa", ""))[:10], "v": VERSION}
     return out
 
 

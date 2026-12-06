@@ -1,6 +1,6 @@
 # Flous — a free, automated career agent
 
-Flous finds jobs, paid internships, contracts, alternance, study-and-work programmes, fellowships and tech events that
+Flous finds jobs, paid internships, contracts, alternance, study-and-work programmes and fellowships that
 match **your CV**. It checks each one with AI, writes a tailored ATS CV, cover letter and answers, applies for you
 where it's safe, reads the replies in your Gmail, and reminds you of every deadline. It runs **for free** on GitHub
 (your computer can be off). Everything personal is **encrypted**.
@@ -19,8 +19,8 @@ where it's safe, reads the replies in your Gmail, and reminds you of every deadl
 
 | | |
 |---|---|
-| 🔎 **Finds** | ~6,000–8,000 postings per run from 13 sources: company career boards (Greenhouse, Lever, Ashby), Workable, Adzuna (10 countries), jobs.ac.uk, Alignerr AI-training contracts, Remotive, RemoteOK, Jobicy, Himalayas, opportunity sites (full posts, real deadlines), Devpost hackathons, Google Developer Groups events, RSS feeds and a hand-researched list of programmes. |
-| 🎯 **Filters** | Your target roles and places, max years of experience, languages you don't speak, remote jobs open to your country, no front-office / call-centre roles, no unpaid internships, no expired deadlines, one listing per role per company. |
+| 🔎 **Finds** | ~6,000–8,000 postings per run from 13 sources: company career boards (Greenhouse, Lever, Ashby), Workable, Adzuna (10 countries), jobs.ac.uk, Alignerr AI-training contracts, Remotive, RemoteOK, Jobicy, Himalayas, opportunity sites (full posts, real deadlines), Keejob (Tunisia), RSS feeds and a hand-researched list of programmes. |
+| 🎯 **Filters** | Your target roles and places, max years of experience, languages you don't speak, only jobs you can take from Tunisia (in Tunisia, remote and open to Tunisia, or abroad with visa sponsorship), customer support & back office only at fintech / tech companies, no sales or cold calling, no events, no unpaid internships, no expired deadlines, one listing per role per company. |
 | 🤖 **Checks with AI** | Each new posting gets a realistic chance (0–100), visa status and a one-line reason; irrelevant ones are dropped. |
 | ✍️ **Writes** | A full ATS CV (study mentions follow your rules: hidden for jobs, shown for internships and programmes), a cover letter, screening answers and tips. |
 | 💬 **Alerts** | Telegram cards with the match, chance, missing keywords, tips and the CV/letter files. |

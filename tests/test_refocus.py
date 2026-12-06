@@ -11,9 +11,8 @@ def test_yaml_yes_is_understood_as_the_word_yes():
     assert match._yes_no([True, "check", False, "Yes"]) == ["yes", "check", "no", "yes"]
 
 
-@pytest.mark.parametrize("title", ["Customer Service Representative-Remote", "Online Chat Support-Part time",
-                                   "Junior Customer Support Associate", "Call Centre Agent (French)", "Receptionist"])
-def test_front_office_titles_are_excluded(cfg, title):
+@pytest.mark.parametrize("title", ["Receptionist", "Telesales Executive", "Cold Caller (remote)", "Front Desk Agent"])
+def test_sales_and_front_desk_titles_are_excluded(cfg, title):
     assert match.title_excluded(title, cfg)
 
 
@@ -65,16 +64,55 @@ def test_alignerr_keeps_open_roles_and_drops_local_senior_or_language_ones(monke
     assert match.detect_employment(out[0].description) == "contract"
 
 
-def test_prune_removes_front_office_but_not_curated_programmes(cfg):
+def test_prune_removes_sales_unpaid_and_unreachable_but_not_curated_programmes(cfg):
     listings = {
-        "x-cs": {"title": "Customer Service Representative-Remote", "description": "Answer calls."},
-        "x-tech": {"title": "Technical Support Engineer", "description": "Linux, APIs."},
+        "x-sales": {"title": "Telesales Executive", "description": "Cold calls.", "mode": "remote", "location": "Remote"},
+        "x-tech": {"title": "Technical Support Engineer", "description": "Linux, APIs.", "mode": "remote", "location": "Remote"},
         "x-uc3m": {"title": "Master in Big Data Analytics — Universidad Carlos III de Madrid", "source": "Curated (web research)",
-                   "description": "Programme."},
+                   "kind": "fellowship", "description": "Programme."},
         "x-unpaid": {"title": "AI Intern", "kind": "internship", "description": "This is an unpaid internship."},
+        "x-london": {"title": "Data Analyst", "kind": "job", "mode": "onsite", "location": "London, UK",
+                     "description": "Office based."},
+        "x-hack": {"title": "AI hackathon", "kind": "event", "description": "Online."},
     }
     main.prune(listings, cfg, "2026-11-18")
     assert sorted(listings) == ["x-tech", "x-uc3m"]
+
+
+@pytest.mark.parametrize("kind,mode,loc,text,ok", [
+    ("job", "onsite", "Sousse, Tunisie", "CDI", True),
+    ("job", "hybrid", "Tunis", "", True),
+    ("job", "remote", "Worldwide", "Work from anywhere", True),
+    ("job", "remote", "Remote", "EMEA team", True),
+    ("job", "remote", "United States", "Must reside in the US", False),
+    ("job", "onsite", "London, UK", "Office based", False),
+    ("job", "onsite", "Dublin, Ireland", "Visa sponsorship is available for this role", True),
+    ("internship", "onsite", "Paris, France", "Alternance, rythme 3 jours / 2 jours", False),
+    ("fellowship", "onsite", "London", "Scholarship", True),
+])
+def test_only_what_she_can_take_from_tunisia(kind, mode, loc, text, ok):
+    assert match.from_tunisia(kind, mode, loc, text) is ok
+
+
+def test_good_customer_support_is_kept_and_bad_is_not(cfg):
+    def job(title, desc, loc="Remote (EMEA)"):
+        return make_job(id=title, title=title, location=loc, work_mode="remote",
+                        description=desc + " Fully remote, EMEA. French and English.")
+    good = [job("Payments Support Specialist (French speaking)", "Help merchants of our fintech payments platform."),
+            job("Customer Support Representative - French", "Support users of our SaaS software app."),
+            job("Disputes & Chargebacks Associate", "Card payments disputes at a digital bank.")]
+    bad = [job("Telesales Representative", "Sell our software."),
+           job("Customer Service Advisor", "Answer calls for our furniture showroom and garden shop.")]
+    out = {j.title: j for j in match.score_jobs(good + bad, CV, cfg)}
+    assert all(g.title in out for g in good), sorted(out)
+    assert not any(b.title in out for b in bad)
+    assert out["Customer Support Representative - French"].category.startswith("🎧")
+
+
+def test_events_are_not_listed(cfg):
+    ev = make_job(id="e", kind="event", title="GDG DevFest AI workshop", location="Online", work_mode="remote",
+                  description="Free AI hackathon and workshop with Google.")
+    assert match.score_jobs([ev], CV, cfg) == []
 
 
 def test_gmail_retries_emails_the_ai_could_not_read(tmp_path, monkeypatch):

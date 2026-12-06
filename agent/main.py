@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 
 from . import dashboard, enrich, gmail, llm, reminders, screen, sources, tailor, telegram
-from .match import find_cv, load_cv, score_jobs, title_excluded, unpaid, written_in
+from .match import find_cv, from_tunisia, load_cv, score_jobs, title_excluded, unpaid, written_in
 from .sources import Job, fetch_all
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -163,8 +163,10 @@ def send_alerts(top: list[Job], cv_text: str, cfg: dict, send: bool) -> tuple[di
 
 
 def backfill_screening(listings: dict, cfg: dict) -> None:
-    """Screens older listings that were never checked; removes the ones that don't fit."""
-    todo = [r for r in listings.values() if "check" not in r][:cfg.get("screen_backfill_per_run", 120)]
+    """Screens older listings never checked, or checked with older rules (screen.VERSION); removes the ones that
+    don't fit. A listing the AI could not judge this run keeps its old verdict."""
+    todo = [r for r in listings.values() if "check" not in r or (
+            (r.get("check") or {}).get("v") != screen.VERSION and not str(r.get("source", "")).startswith("Curated"))][:cfg.get("screen_backfill_per_run", 120)]
     if not todo:
         return
     verdicts = screen.screen(todo)
@@ -211,14 +213,19 @@ def prune(listings: dict, cfg: dict, today: str) -> int:
     f = cfg.get("filters", {})
     banned = f.get("exclude_required_languages", [])
     keep_unpaid = f.get("unpaid_internships", True)
+    cats = {c["name"] for c in cfg.get("categories", [])}   # a category taken out of config.yaml takes its listings with it
     removed = 0
     for k in list(listings):
         r = listings[k]
         dl = enrich.apply(dict(r)).get("deadline") or ""
         board = "-".join(k.split("-")[:2])
         lang = written_in(f"{r.get('title', '')} {r.get('description', '')}")
+        text = f"{r.get('title', '')} \n{r.get('description', '')}"
         unwanted = (not str(r.get("source", "")).startswith("Curated") and title_excluded(r.get("title", ""), cfg)) or (
-            not keep_unpaid and r.get("kind") == "internship" and unpaid(f"{r.get('title', '')} {r.get('description', '')}"))
+            not keep_unpaid and r.get("kind") == "internship" and unpaid(text)) or (
+            r.get("kind") in f.get("exclude_kinds", [])) or (
+            cats and r.get("category") and r["category"] not in cats) or (
+            f.get("tunisia_eligible_only") and not from_tunisia(r.get("kind", "job"), r.get("mode", ""), r.get("location", ""), text))
         if (dl and dl < today) or (board in sources.BOARDS_OK and k not in sources.LIVE_IDS) or (lang and lang in banned) or unwanted:
             del listings[k]
             removed += 1

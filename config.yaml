@@ -222,6 +222,42 @@ categories:
     boost_any: [fintech, payments, saas, api, sql, python, linux, docker, aws, cloud, ai, junior, graduate, entry level,
       associate, french, arabic, bilingual, visa sponsorship, sponsorship]
 
+  # Customer support & back office you can do from Tunisia (remote, or on-site / hybrid in Tunisia), only at
+  # fintech, payments, SaaS, AI, gaming or tech companies: your PayPal experience + French / Arabic / English count here.
+  - name: "🎧 Customer support & back office (fintech, tech, remote)"
+    kinds: [job, internship]
+    work_modes: [remote, hybrid, onsite, unknown]
+    locations_any: [tunisia, tunisie, tunis, sousse, sfax, monastir, ariana, ben arous, nabeul, hammamet, bizerte, manouba,
+      lac, charguia, technopole, novation city, kairouan, mahdia, la marsa, el ghazala, ghazela]
+    remote_ok: [yes, check]
+    student: false
+    bonus: 12
+    match_in: title
+    tiers:
+      Excellent: [payments support, payment support, payments specialist, disputes, dispute, chargeback, chargebacks,
+        fraud, kyc, aml, trust and safety, trust & safety, merchant support, merchant operations, account review,
+        risk operations, escalations, escalation specialist, back office, back-office, backoffice, customer success,
+        tier 2, l2 support, technical customer support, billing support, payments operations]
+      Very good: [customer support, customer service, customer experience, customer care, client support, user support,
+        player support, member support, support specialist, support associate, support representative, support advisor,
+        support agent, chat support, email support, bilingual, french speaking, arabic speaking, multilingual,
+        french-speaking, arabic-speaking, operations associate, operations specialist, case handler, case manager,
+        chargé de clientèle, chargée de clientèle, conseiller clientèle, conseillère clientèle, service client,
+        relation client, support client, gestionnaire back office, gestionnaire back-office]
+      Good: [data entry, data quality, content review, content reviewer, moderator, community support, helpdesk agent]
+    require_any: [fintech, payment, payments, bank, banking, card, wallet, crypto, saas, software, app, platform, tech,
+      technology, ai, artificial intelligence, gaming, game, e-commerce, ecommerce, marketplace, api, digital, startup,
+      product, online, cloud, telecom, internet, subscription, paypal, stripe]
+    require_min: 1
+    exclude_title: [sales, telesales, télévente, televente, vente, vendeur, commercial, commerciale, prospection,
+      cold caller, cold calling, outbound, appointment setter, lead generation, collections, collector, recouvrement,
+      debt, insurance sales, retail, store, cashier, receptionist, front desk, concierge, hotel, restaurant, hospitality,
+      healthcare, patient, medical, pharmacy, dental, driver, warehouse, senior, lead, manager, supervisor,
+      team leader, chef d'équipe, superviseur, night shift]
+    boost_any: [fintech, payments, paypal, stripe, disputes, chargeback, fraud, kyc, saas, ai, french, arabic, english,
+      bilingual, trilingual, remote, worldwide, emea, africa, tunisia, usd, eur, full-time, full time, zendesk,
+      salesforce, intercom, freshdesk, crm, ticketing]
+
   - name: "🎓 Internship (UK, Italy, Europe, Gulf)"
     kinds: [internship]
     work_modes: [onsite, hybrid, remote, unknown]
@@ -304,57 +340,6 @@ categories:
     boost_any: [graduate, junior, entry level, entry-level, associate, trainee, analyst program, ai, data, fintech,
       payments, saas, python, sql, french, arabic, bilingual, visa sponsorship, sponsorship, consulting, transformation]
 
-  # Exchange programs where travel & accommodation are paid (anywhere in the world, if open to Tunisians)
-  - name: "✈️ Fully funded exchange program"
-    kinds: [event, fellowship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    match_in: title
-    must_any: [exchange, study visit, study tour, summer school, summer program, summer programme, summer research,
-      summer institute, summer academy, winter school, spring school, visiting, mobility, youth program, youth programme,
-      leadership program, leadership programme, leadership camp, youth camp, delegation, academy]
-    requires:
-      - {any: *funding, min: 1}
-    exclude_title: *notforyou
-    student: true
-    bonus: 25
-    boost_any: [fully funded, fully-funded, flight, flights, airfare, accommodation, stipend, visa, all expenses,
-      ai, technology, stem, data, innovation, leadership, international, africa, arab, mena, tunisia, women, youth]
-
-  # Tech & AI conferences, summits, summer schools, hackathons, bootcamps with travel / stay covered
-  # Every kind of tech & AI event: fully funded, partly funded or free; online or in person
-  - name: "🎤 Tech & AI events (funded, part-funded or free)"
-    kinds: [event]
-    work_modes: [onsite, hybrid, remote, unknown]
-    match_in: title
-    must_any: [conference, summit, forum, symposium, congress, hackathon, bootcamp, boot camp, workshop, school, camp,
-      challenge, competition, training, week, festival, expo, assembly, retreat, meetup, convention, devfest, gdg,
-      build with ai, study jam, webinar, talk, session, day, night, sprint, datathon, ideathon, olympiad, cup]
-    requires:
-      - {any: *tech, min: 2}
-    exclude_title: *notforyou
-    student: true
-    bonus: 25
-    boost_any: [fully funded, fully-funded, travel grant, flight, flights, airfare, accommodation, hotel, visa,
-      ai, artificial intelligence, machine learning, deep learning, data science, fintech, women in tech, women in ai,
-      google, microsoft, nvidia, mena, arab, africa, tunisia, international]
-
-  # Volunteer at, help organize, or represent tech & AI events and communities (great for CV and network)
-  - name: "🙋 Volunteer, ambassador & organizer"
-    kinds: [event, job, internship, fellowship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    match_in: title
-    must_any: [volunteer, volunteers, volunteering, ambassador, ambassadors, organizer, organiser, organizers,
-      organising committee, organizing committee, organizing team, student volunteer, community lead, campus lead,
-      chapter lead, gdg on campus, mentor, mentors, judge, judges, facilitator, call for speakers, call for volunteers,
-      student leader, club lead, captain, champion]
-    requires:
-      - {any: *tech, min: 1}
-    exclude_title: *notforyou
-    student: true
-    bonus: 30
-    boost_any: [ai, artificial intelligence, machine learning, data science, google, microsoft, aws, nvidia, hugging face,
-      neurips, icml, iclr, acl, indaba, mlh, devpost, hackathon, conference, summit, travel, funded, free registration]
-
   # Part-time / freelance / contract work you can do remotely from Tunisia alongside your studies
   # Contract / freelance / part-time work you can start quickly and get paid for (AI training, data, Python, QA)
   - name: "💵 Contract & freelance (start earning fast)"
@@ -419,7 +404,7 @@ categories:
       computer science, fintech, innovation, women, young, africa, tunisia, master, masters, msc, fully funded]
 
 # Used to query search-capable sources (Jobicy tags, Himalayas search, Remotive).
-search_terms: [machine learning, deep learning, ai engineer, data scientist, data analyst, fintech, fraud,
+search_terms: [customer support, data analyst, technical support, machine learning, french, ai trainer, deep learning, ai engineer, data scientist, data analyst, fintech, fraud,
   technical operations, technical support, mlops, ai trainer, quantitative, part time, part-time, freelance,
   ai tutor, data annotation, french, arabic, solutions engineer, business analyst, consultant, product analyst]
 
@@ -441,29 +426,21 @@ workable_searches:
   - location: Italy
     queries: [data analyst, machine learning, intern, internship, stage, graduate, payments, fraud, compliance,
       customer support, customer success, operations, english speaking, french speaking, technical support, ai]
-  - location: France
-    queries: [alternance data, alternance ia, alternance développeur, alternance support, alternance fintech,
-      apprentissage data, alternance cybersécurité, alternance cloud, work-study, data analyst, machine learning]
-  - {location: Germany, queries: *wq}
-  - {location: Netherlands, queries: *wq}
-  - {location: Ireland, queries: *wq}
-  - {location: Spain, queries: *wq}
-  - {location: Switzerland, queries: *wq}
-  - {location: Belgium, queries: *wq}
-  - {location: Portugal, queries: *wq}
-  - {location: Poland, queries: *wq}
   - {location: United Arab Emirates, queries: *wq}
   - {location: Qatar, queries: *wq}
   - {location: Saudi Arabia, queries: *wq}
   - location: Tunisia
     queries: [stage, stagiaire, pfe, data, développeur, developer, python, ia, ingénieur, junior, technical support, customer support, saas support, payment operations, payments, billing support,
       product support, customer success, fraud, quality assurance, implementation, data analyst, ai operations,
-      operations, back office, bilingual, french, machine learning, ai, data scientist, ai trainer]
+      operations, back office, bilingual, french, machine learning, ai, data scientist, ai trainer, service client,
+      chargé de clientèle, conseiller clientèle, support client, relation client, customer service, kyc, trust and safety]
   - location: ""
     workplace: remote
     queries: [machine learning, ai engineer, data scientist, junior data analyst, ai trainer, llm evaluator,
       technical operations, technical support, fintech, fraud analyst, payments operations, part time, part-time support,
-      part-time data, freelance, ai tutor, data annotation, french speaking, arabic speaking, translator, qa tester]
+      part-time data, freelance, ai tutor, data annotation, french speaking, arabic speaking, translator, qa tester,
+      customer support, customer service, customer success, bilingual customer support, french customer support,
+      payments support, disputes, chargeback, kyc analyst, trust and safety, back office, support specialist]
 
 # UK universities & research institutes (jobs.ac.uk). One search per line.
 jobs_ac_uk_queries: [research assistant machine learning, research assistant artificial intelligence,
@@ -595,6 +572,10 @@ filters:
   max_age_days: 30
   max_experience_years: 3          # many junior roles say "2-3 years"; 4+ is skipped
   hide_not_open_to_tunisia: false  # on-site roles are judged by place; remote roles use tunisia_ok / remote_ok
+  # Jobs & internships you can take while living in Tunisia: in Tunisia, remote and open to Tunisia, or abroad
+  # only when the posting offers visa sponsorship / relocation
+  tunisia_eligible_only: true
+  exclude_kinds: [event]          # no hackathons, conferences, meetups or GDG events
   # Languages you don't speak: postings that require them (or are written in them) are skipped
   exclude_required_languages: [Italian, German, Spanish, Dutch, Portuguese, Polish, Swedish, Danish, Norwegian,
     Japanese, Greek, Bulgarian, Romanian, Czech, Turkish, Hebrew, Russian, Finnish, Hungarian, Korean, Chinese,
@@ -604,14 +585,9 @@ filters:
     iv, mid-level, mid level, experienced, mts, member of technical staff, research associate, postdoc, postdoctoral,
     emirati, emiratis, saudi national, saudi nationals, qatari, kuwaiti, omani national, bahraini, nationals only,
     accounting, accountant, audit, us remote, us only, usa only, u.s. only, us-based, canada only,
-    # front-office / call-centre roles: not your career path any more (technical support & ops roles stay)
-    customer service, customer care, call center, call centre, contact center, contact centre, receptionist,
-    front desk, front office, customer service representative, customer support representative,
-    customer support agent, customer support advisor, customer support associate, customer support specialist,
-    customer experience associate, customer experience advisor, customer experience agent, customer experience specialist,
-    chat support, chat agent, support agent, support advisor, helpdesk agent, telesales, inbound, outbound,
-    appointment setter, cold caller, concierge, cashier, guest relations, retail assistant, sales associate,
-    content moderator, moderator, transcription, transcriber, data entry, virtual assistant]
+    # customer support & back office are wanted again (see the 🎧 category); still no sales, cold calls or front desk
+    receptionist, front desk, front office, telesales, outbound, appointment setter, cold caller, concierge, cashier,
+    guest relations, retail assistant, sales associate, virtual assistant]
   unpaid_internships: false     # false = hide internships marked unpaid / volunteer-only
   exclude_words: [unpaid internship, unpaid position, this is an unpaid, us citizens only, security clearance, must be located in the us, must reside in the us,
     must reside in the united states, located in the united states, us work authorization, authorized to work in the us]
@@ -629,7 +605,7 @@ screen_new_per_run: 200       # new matches the AI checks each run
 screen_backfill_per_run: 200  # older listings the AI checks each run
 notify_when_empty: false
 
-sources: [alignerr, curated, workable, company_boards, arbeitnow, jooble, reed, keejob, jobs_ac_uk, wp_search, adzuna, devpost, gdg_events, remotive, remoteok, jobicy,
+sources: [alignerr, curated, workable, company_boards, arbeitnow, jooble, reed, keejob, jobs_ac_uk, wp_search, adzuna, remotive, remoteok, jobicy,
   himalayas]
 
 # Hand-picked programs from web research (Nov 2026). Dates marked "~" come from secondary sources: check the link.
@@ -645,93 +621,6 @@ curated:
     family: part_time
     why: "Remote, paid, open-source projects; student CS profile fits"
     description: "Fully remote 12-week internship alternative: work on real open-source / AI projects with mentors, stipend paid. Open to students worldwide. Deadline ~4 Jan 2027 (secondary source)."
-  - title: "EEML 2027 Machine Learning Summer School (full & partial travel grants)"
-    org: Eastern European ML Summer School
-    url: https://www.eeml.eu/
-    deadline: 2027-01-31
-    kind: event
-    category: "🎤 Tech & AI events (funded, part-funded or free)"
-    chance: 55
-    location: Europe (in person)
-    mode: onsite
-    visa: needed
-    why: "Top ML school; your AI internships + engineering studies help"
-    description: "6-day machine learning summer school in Europe, open worldwide, with full and partial travel grants/scholarships for selected students. Application deadline ~31 January 2027 (check eeml.eu)."
-  - title: "EACL 2027 Student Volunteers (free conference registration)"
-    org: EACL 2027 (NLP conference)
-    url: https://2027.eacl.org/calls/student-volunteers/
-    deadline: opens now, check page
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 60
-    family: volunteer_organizer
-    why: "Students volunteer ~10 hours for free registration"
-    description: "Volunteer at the EACL 2027 natural language processing conference: about 10 hours of help in exchange for free registration to the main conference. Students only."
-  - title: "AAAI-27 Student Scholar Volunteer Program (free registration)"
-    org: AAAI Conference on Artificial Intelligence
-    url: https://aaai.org/conference/aaai/aaai-27/student-scholar-volunteer-program/
-    deadline: check page (AAAI-27 is Feb 2027)
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 50
-    family: volunteer_organizer
-    why: "Major AI conference; volunteers get complimentary registration"
-    description: "Student volunteers help run AAAI-27 and receive complimentary technical program registration. Some scholarship support may be available."
-  - title: "HRI 2027 Student Volunteer program (human-robot interaction conference)"
-    org: ACM/IEEE HRI 2027
-    url: https://humanrobotinteraction.org/2027/student-volunteer/
-    deadline: check page
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 50
-    family: volunteer_organizer
-    why: "Robotics + AI; matches your ROS / Enova Robotics experience"
-    description: "Help run the ACM/IEEE Human-Robot Interaction conference as a student volunteer (free registration). Good fit with ROS and robotics AI experience."
-  - title: "ICLR 2027 & ICML 2027 volunteers and financial assistance (watch)"
-    org: ICLR / ICML
-    url: https://iclr.cc/
-    deadline: opens early 2027
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 45
-    family: volunteer_organizer
-    why: "Top ML conferences; volunteer + financial assistance calls"
-    description: "ICLR 2027 (registration from 23 Dec 2026) and ICML 2027 (31 Jul–6 Aug 2027) publish volunteer and financial-assistance (travel) calls for students. Check iclr.cc and icml.cc in January."
-  - title: "Deep Learning Indaba 2027 (Africa's AI gathering, travel grants)"
-    org: Deep Learning Indaba
-    url: https://deeplearningindaba.com/
-    deadline: applications usually Jan-Mar 2027
-    category: "🎤 Tech & AI events (funded, part-funded or free)"
-    chance: 60
-    location: Africa (host city TBA, ~Aug 2027)
-    mode: onsite
-    visa: none
-    why: "Built for African AI students; travel grants usually offered"
-    description: "Annual Deep Learning Indaba (expected August 2027, Africa): week of ML lectures, practicals and networking with travel and accommodation support for many selected participants. Also IndabaX Tunisia local events."
-  - title: "Microsoft Learn Student Ambassadors (apply anytime)"
-    org: Microsoft
-    url: https://mvp.microsoft.com/studentambassadors
-    deadline: rolling
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 70
-    family: volunteer_organizer
-    why: "Student tech community program; Azure credits, certification vouchers"
-    description: "Student ambassador program: run events and share AI/cloud knowledge at your school; benefits include Azure credits, Visual Studio, free certification exams, mentorship and network."
-  - title: "Start a GDG on Campus at École Polytechnique de Sousse (organizer)"
-    org: Google Developer Groups
-    url: https://app.advocu.com/gdg/join
-    deadline: rolling (yearly cycle)
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 65
-    family: volunteer_organizer
-    why: "Organize Google AI events; strong leadership signal on CV"
-    description: "Apply to organize a Google Developer Group on Campus: run Build with AI / Gemini study jams and hackathons, with Google support, swag and training."
-  - title: "AWS Student Builder Group organizer (start an AWS club on campus)"
-    org: Amazon Web Services
-    url: https://builder.aws.com/community/student-builder-groups
-    deadline: rolling
-    category: "🙋 Volunteer, ambassador & organizer"
-    chance: 65
-    family: volunteer_organizer
-    why: "Cloud/AI community leadership; AWS credits and training"
-    description: "Lead an AWS Student Builder Group (formerly AWS Cloud Club) at your school: organize cloud and AI workshops with AWS resources, credits and certification support."
-
   # ---- Study + work programmes (Nov 2026 research) ----
   - title: "MSc Data Science with placement — City St George's, University of London (London)"
     org: "City St George's, University of London"
@@ -1021,34 +910,22 @@ curated:
     description: "English-taught statistics & data science master's (time series, high-performance computing...). Fits your LSTM forecasting experience."
 
 # Hackathons (Devpost): open + upcoming, all themes (filtered to tech by the event section rules)
-devpost:
-  pages: 3
-  themes: ["", "Machine Learning/AI", "Fintech"]
-
 # Google Developer Groups events: online AI events + every event of these chapters (Tunisia + your cities)
-gdg_events:
-  pages: 10
-  chapters: [tunis, sousse, sfax, monastir, bizerte, gabes, nabeul, kairouan, tunisia, london, milan, milano, rome, roma,
-    turin, torino, bologna, florence, dublin, amsterdam, berlin, munich, paris, brussels, zurich, lisbon, madrid,
-    barcelona, dubai, abu dhabi, doha, riyadh]
-
 # Adzuna job search engine (needs ADZUNA_APP_ID and ADZUNA_APP_KEY; free plan ~250 searches/day).
 # Each run takes the next `per_run` (country, search) pairs, so all pairs are covered every few runs.
 # Countries Adzuna covers in your places: gb it de nl es be ch at pl (no Gulf countries).
 adzuna:
   per_run: 28
   max_days_old: 21
-  countries: [fr, gb, it, nl, de, es, be, ch, at, pl]
-  queries: [machine learning, ai engineer, data scientist, junior data analyst, graduate data analyst, ai intern,
-    machine learning internship, research assistant machine learning, fraud analyst, financial crime analyst,
-    kyc analyst, payments operations, technical operations, technical support engineer, application support analyst,
-    implementation engineer, junior quantitative analyst, english speaking customer support, french speaking,
-    graduate technology consultant, junior ai consultant, solutions engineer, business analyst fintech, product analyst,
-    trust and safety analyst, technical account manager, alternance data, alternance intelligence artificielle,
-    alternance développeur, alternance support informatique, alternance fintech, apprentissage data,
-    working student data, werkstudent data, working student ai, freelance python, contract data analyst,
-    contract machine learning, freelance data scientist, part time data analyst, part time python developer,
-    ai trainer, data annotation, paid internship data, paid internship machine learning]
+  countries: [gb, fr, de, nl, it, es, be, ch, at, pl]
+  # Only remote jobs or jobs that sponsor visas are useful from Tunisia: the searches ask for them directly
+  queries: [remote machine learning, remote data analyst, remote data scientist, remote ai engineer, remote python developer,
+    remote ai trainer, remote data annotation, remote technical support, remote customer support french,
+    remote french speaking customer support, remote bilingual customer support, remote customer success,
+    remote payments operations, remote fraud analyst, remote kyc analyst, remote trust and safety, remote back office,
+    remote freelance python, remote contract data analyst, visa sponsorship data analyst, visa sponsorship machine learning,
+    visa sponsorship data scientist, visa sponsorship graduate, visa sponsorship software engineer,
+    visa sponsorship technical support, relocation junior data, télétravail data, télétravail support client]
 
 # Alignerr (Labelbox): paid remote AI-training contracts, weekly pay. Only roles not tied to another city/country.
 alignerr:
@@ -1081,13 +958,8 @@ opportunity_search:
   per_query: 30
   sites: [https://opportunitydesk.org, https://opportunitiescorners.com, https://www.opportunitiesforafricans.com,
     https://opportunitiescircle.com]
-  queries: [fully funded conference, travel grant, fully funded exchange, exchange program, summer school, winter school,
-    summer program, hackathon, bootcamp, youth summit, leadership program, artificial intelligence, machine learning,
-    data science, technology, fintech, women in tech, startup, innovation, digital, fully funded fellowship,
-    fully funded scholarship, internship, virtual internship, remote, part-time, competition, training program,
-    call for volunteers, volunteer, ambassador program, campus ambassador, student ambassador, organizing committee,
-    conference, summit, ai for good, ai in healthcare, climate ai, ai in agriculture, ai in education, data science competition,
-    virtual conference, online event, free training, google, microsoft, aws, nvidia, partially funded, travel support]
+  queries: [fully funded fellowship, fully funded scholarship, artificial intelligence, machine learning,
+    data science, fintech, women in tech, internship, virtual internship, remote, part-time, paid internship]
 
 # Fellowships / scholarships / internships RSS feeds (add any WordPress site's /feed/).
 rss_feeds:
@@ -1103,16 +975,5 @@ rss_feeds:
   - https://www.scholars4dev.com/category/country/italy-scholarships/feed/
   - https://opportunitiescorners.com/category/scholarships-in-uk/feed/
   - https://weworkremotely.com/categories/remote-customer-support-jobs.rss
-  # Funded exchanges, conferences, summer schools, competitions & trainings
-  - https://opportunitydesk.org/category/training-and-conference/feed/
-  - https://opportunitiescorners.com/category/conferences/feed/
-  - https://opportunitiescorners.com/category/exchange-programs/feed/
-  - https://opportunitiescorners.com/category/competitions/feed/
-  - https://opportunitiescorners.com/category/trainings/feed/
+  - https://remotive.com/remote-jobs/feed/customer-support
   - https://opportunitiescircle.com/feed/
-  - https://opportunitiescircle.com/category/exchange-programs/feed/
-  - https://opportunitiescircle.com/category/events/feed/
-  - https://opportunitiescircle.com/category/summer-course/feed/
-  - https://opportunitiescircle.com/category/competitions/feed/
-  - https://opportunitiescircle.com/category/training/feed/
-  - https://www.opportunitiesforafricans.com/category/conference/feed/

@@ -676,7 +676,7 @@ function init(){
   track = store("track") || {};
   addGhosts();
   F = Object.assign({...DEFAULT_F}, store("filters") || {});
-  if(store("filtersV") !== 5){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 5); }
+  if(store("filtersV") !== 6){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 6); }
   muted = store("muted") || [];
   const cache = store("aiCache2") || {};
   L().forEach(r => { if(!r.ai && cache[r.id]) r.ai = cache[r.id]; });
@@ -818,9 +818,9 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") document.quer
 const CAT_GROUPS = [
   ["tunisia", "🇹🇳 Tunisia", /tunisia/i],
   ["jobs", "💼 Jobs & internships", /job|intern|research|finance|technical|also fits|alternance/i],
+  ["support", "🎧 Support & back office", /customer support|back office/i],
   ["earn", "💵 Earn fast", /contract|freelance|part-time/i],
   ["programs", "🎓 Programs & scholarships", /study|scholarship|fellowship|exchange/i],
-  ["events", "🎤 Events & community", /event|volunteer|ambassador/i],
 ];
 const groupOf = c => (CAT_GROUPS.find(([, , re]) => re.test(c)) || CAT_GROUPS[0])[0];
 const shortCat = c => String(c || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();

@@ -124,7 +124,7 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
                     chance = max(0, min(100, int(x.get("chance", 0))))
                 except (TypeError, ValueError):
                     chance = 0
-                def num(key):
+                def num(key, x=x):
                     try:
                         return max(0, min(100, int(x.get(key, 0))))
                     except (TypeError, ValueError):

@@ -939,14 +939,12 @@ def remjobs(_terms, opts: dict | None = None) -> list[Job]:
 
 def workingnomads(_terms) -> list[Job]:
     """Working Nomads' public feed of remote jobs (with descriptions and the regions each one is open to)."""
-    out = []
-    for j in _get("https://www.workingnomads.com/api/exposed_jobs/") or []:
-        out.append(Job(
+    return [Job(
             id="workingnomads-" + (re.findall(r"\d+", j.get("url", "")) or [j.get("title", "")])[-1], title=j.get("title", ""), company=j.get("company_name", ""),
             url=j.get("url", ""), description=clean(j.get("description", "")), location=j.get("location") or "Remote",
             source="Working Nomads", kind=detect_kind(j.get("title", ""), ""), work_mode="remote",
-            posted=_dt(j.get("pub_date")), tags=[t for t in (j.get("tags") or "").split(",") if t]))
-    return out
+            posted=_dt(j.get("pub_date")), tags=[t for t in (j.get("tags") or "").split(",") if t])
+        for j in _get("https://www.workingnomads.com/api/exposed_jobs/") or []]
 
 
 SOURCES = {

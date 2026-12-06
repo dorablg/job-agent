@@ -100,3 +100,10 @@ def test_short_funding_items_need_a_covered_sentence_before_them():
     page = "All expenses are covered for participants: International travel costs, Accommodation, Visa cost. Travel tips below."
     assert search.on_page_item("Accommodation", page)
     assert not search.on_page_item("Accommodation", "Accommodation is up to you. Nothing is paid.")
+
+
+def test_instant_search_may_only_reach_the_configured_sites():
+    html = dashboard.with_csp('<meta content="__CSP__"><script>1</script>',
+                              ["https://opportunitydesk.org", "https://evil.example/path?x", "http://plain.example"])
+    assert "https://opportunitydesk.org" in html and "https://api.tavily.com" in html and "https://remotive.com" in html
+    assert "evil.example" not in html and "plain.example" not in html

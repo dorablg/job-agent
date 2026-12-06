@@ -694,6 +694,7 @@ function applyMailStatuses(){
 const L = () => D.listings;
 function init(){
   track = store("track") || {};
+  loadInstant();
   addGhosts();
   F = Object.assign({...DEFAULT_F}, store("filters") || {});
   if(store("filtersV") !== 7){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 7); }
@@ -1680,22 +1681,233 @@ async function startSearch(q){
     <p class="muted" style="margin:8px 0 0">Results appear here in about 5 minutes and Telegram tells you. To make this one tap, see “One-tap searches” below.</p></div>`;
   $("#scopy").onclick = () => copy(code, "Search code copied ✔");
 }
+/* ---------- Instant search: runs right here in the page, no GitHub step ----------
+   1. the free AI plans the search, 2. this page asks the opportunity sites, job boards and (with a Tavily key)
+   the whole web directly, 3. the AI reads each page (and the official page it links to) and must quote it,
+   4. a quote that is not really in the text is thrown away, 5. results are checked with the same rules as the
+   rest of Flous (Tunisia eligibility, what is paid, fees, deadline) and saved on this device. */
+const IS_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest"];
+const IS_CORE = {job:["stipend"], scholarship:["tuition","travel","accommodation","stipend"], fellowship:["travel","accommodation","stipend"],
+  conference:["travel","accommodation"], mobility:["stipend","travel"]};
+const IS_KIND = {job:"job", fellowship:"fellowship", scholarship:"fellowship", conference:"event", mobility:"job"};
+const IS_ROUNDUP = /^\s*\d+\s|currently open|closing soon|\b(list of|top \d+|best \d+|how to|tips|guide|ways to|mistakes)\b/i;
+const IS_SKIP = /facebook\.|twitter\.|x\.com\/|linkedin\.com\/(shareArticle|sharing)|whatsapp|t\.me\/|pinterest|instagram|youtube|reddit\.com|wa\.me|telegram|google\.com\/(search|url)|remjobs\.works/i;
+const IS_OFFICIAL = /apply|official|website|more (info|information|details)|click here|register|application (form|portal)|call for|learn more|visit/i;
+const IS_NOT_FEE = /\b(free|no|not|waived|without|none)\b/i;
+const IS_COVER = /covered|covers|cover|paid|pays|funded|funding|includes?|included|provided|reimburs/i;
+const IS_STOP = new Set(["the","and","for","with","in","of","to","a","an","on","at","or","open","paid","fully","funded"]);
+const isWords = s => new Set((String(s||"").toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 1 && !IS_STOP.has(w)));
+const isNorm = s => String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const isHash = s => { let h = 0; for(const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h.toString(36); };
+const isText = html => { const d = new DOMParser().parseFromString(String(html||"").replace(/<(br|\/p|\/li|\/h\d|\/div|\/tr)[^>]*>/gi, "$&\n"), "text/html");
+  d.querySelectorAll("script,style,noscript,svg").forEach(x => x.remove()); return (d.body.textContent || "").replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n").trim(); };
+function isOnPage(quote, text){ const q = isNorm(quote); return q.length >= 12 && isNorm(text).includes(q); }
+function isOnPageItem(quote, text){
+  const q = isNorm(quote), t = isNorm(text);
+  if(q.length >= 25 && t.includes(q)) return true;
+  if(q.length < 4) return false;
+  for(let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1)) if(IS_COVER.test(t.slice(Math.max(0, i - 300), i))) return true;
+  return false;
+}
+function isOfficialLink(pageUrl, html){
+  let host = ""; try{ host = new URL(pageUrl).host; }catch(e){}
+  const d = new DOMParser().parseFromString(String(html||""), "text/html");
+  for(const a of d.querySelectorAll("a[href]")){
+    let u = ""; try{ u = new URL(a.getAttribute("href"), pageUrl).href; }catch(e){ continue; }
+    if(/^https?:/.test(u) && new URL(u).host !== host && !IS_SKIP.test(u) && IS_OFFICIAL.test(a.textContent || "")) return u;
+  }
+  return "";
+}
+async function isAsk(prompt, tools){
+  let err = "";
+  for(const m of IS_MODELS){
+    try{
+      const body = {contents:[{parts:[{text: prompt}]}], generationConfig: tools ? {temperature: 0.1} : {temperature: 0.2, responseMimeType: "application/json"}};
+      if(tools) body.tools = tools;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method: "POST",
+        headers: {"Content-Type": "application/json", "x-goog-api-key": D.gemini_key}, body: JSON.stringify(body)});
+      if(!res.ok){ err = `${m}: HTTP ${res.status}`; continue; }
+      const j = await res.json();
+      const txt = (((j.candidates||[])[0]||{}).content||{parts:[]}).parts.map(p => p.text || "").join("").replace(/^```(json)?|```$/gm, "").trim();
+      const a = txt.indexOf("{"), b = txt.lastIndexOf("}"), c = txt.indexOf("[");
+      return JSON.parse(c >= 0 && (a < 0 || c < a) ? txt.slice(c, txt.lastIndexOf("]") + 1) : txt.slice(a, b + 1));
+    }catch(e){ err = String(e); }
+  }
+  throw new Error(err || "AI unavailable");
+}
+const isFill = (tpl, vars) => Object.entries(vars).reduce((s, [k, v]) => s.split("{" + k + "}").join(v), tpl).replaceAll("{{", "{").replaceAll("}}", "}");
+async function isGetJSON(url, opts){ try{ const r = await fetch(url, opts); return r.ok ? await r.json() : null; }catch(e){ return null; } }
+
+async function isFind(plan, say){
+  const out = [], kws = plan.site_keywords.slice(0, 4);
+  say(`Searching ${D.opp_sites.length} opportunity sites${["job","mobility"].includes(plan.type) ? " and 2 job boards" : ""}${D.tavily_key ? " and the web" : ""}…`);
+  const jobs = [];
+  if(D.tavily_key) for(const q of plan.web_queries.slice(0, 4)) jobs.push(isGetJSON("https://api.tavily.com/search", {method: "POST",
+      headers: {"Authorization": "Bearer " + D.tavily_key, "Content-Type": "application/json"},
+      body: JSON.stringify({query: q, max_results: 5, search_depth: "basic", include_raw_content: true})})
+    .then(j => ((j && j.results) || []).forEach(x => out.push({url: x.url, title: x.title, text: x.raw_content || x.content || "", via: "web"}))));
+  for(const kw of kws) for(const site of D.opp_sites) jobs.push(isGetJSON(`${site.replace(/\/$/, "")}/wp-json/wp/v2/posts?search=${encodeURIComponent(kw)}&per_page=5&_fields=link,date,title,content`)
+    .then(j => (Array.isArray(j) ? j : []).forEach(p => out.push({url: p.link, title: isText((p.title||{}).rendered), html: (p.content||{}).rendered || "", date: p.date, via: new URL(site).host.replace(/^www\./, "")}))));
+  if(["job","mobility"].includes(plan.type)) for(const kw of kws.slice(0, 3)){
+    jobs.push(isGetJSON(`https://remotive.com/api/remote-jobs?search=${encodeURIComponent(kw)}&limit=6`).then(j => ((j && j.jobs) || []).forEach(x =>
+      out.push({url: x.url, title: x.title, company: x.company_name, html: x.description, location: x.candidate_required_location, salary: x.salary, via: "Remotive"}))));
+    jobs.push(isGetJSON(`https://jobicy.com/api/v2/remote-jobs?count=6&tag=${encodeURIComponent(kw)}`).then(j => ((j && j.jobs) || []).forEach(x =>
+      out.push({url: x.url, title: x.jobTitle, company: x.companyName, html: x.jobDescription, location: x.jobGeo, via: "Jobicy"}))));
+  }
+  await Promise.all(jobs);
+  return out;
+}
+function isShortlist(cands, q, plan, n){
+  const want = isWords([q, plan.title, ...plan.site_keywords].join(" ")), seen = new Set(), keep = [];
+  cands.forEach((c, i) => {
+    if(!c.url || IS_SKIP.test(c.url) || IS_ROUNDUP.test(c.title || "")) return;
+    const key = [...isWords(String(c.title||"").replace(/\(.*?\)|\b20\d\d\b|fully funded|funded/gi, ""))].sort().join(" ");
+    const u = c.url.split("#")[0].replace(/\/$/, "");
+    if(!key || seen.has(key) || seen.has(u)) return;
+    seen.add(key); seen.add(u);
+    keep.push({c, web: c.via === "web" ? 1 : 0, overlap: [...isWords(c.title)].filter(w => want.has(w)).length, i});
+  });
+  keep.sort((a, b) => b.web - a.web || b.overlap - a.overlap || a.i - b.i);
+  return keep.slice(0, n).map(k => k.c);
+}
+function isRecord(x, p, today){
+  const text = p.text, typ = D.types[x.type] ? x.type : "job";
+  const fee = String(x.fee_quote || ""), tnq = String(x.tunisia_quote || "");
+  const elig = ["yes","no"].includes(x.tunisia) && isOnPage(tnq, text) ? {tunisia: x.tunisia, quote: tnq.slice(0, 300), source: "page (read by AI)"}
+    : {tunisia: "unknown", quote: "", source: ""};
+  const funding = {};
+  for(const k of ["tuition","travel","accommodation","meals","visa","insurance","stipend"]){
+    const v = (x.funding || {})[k];
+    funding[k] = v && ["covered","partial","no"].includes(v.status) && isOnPageItem(v.quote, text) ? {status: v.status, quote: String(v.quote).slice(0, 300)}
+      : /fully[- ]funded|all[- ]expenses?[- ]paid/i.test(text) && ["travel","accommodation"].includes(k) ? {status: "claimed", quote: ""} : {status: "unknown", quote: ""};
+  }
+  const fees = fee && isOnPage(fee, text) && !IS_NOT_FEE.test(fee) ? fee.slice(0, 300) : "";
+  let apply = String(x.apply_url || ""); if(!/^https?:/.test(apply) || IS_SKIP.test(apply)) apply = "";
+  const url = apply || p.official || p.url;
+  const deadline = /^\d{4}-\d{2}-\d{2}$/.test(x.deadline || "") ? x.deadline : "";
+  const why = []; let verdict;
+  if(elig.tunisia === "no"){ verdict = "rejected"; why.push("Not open to Tunisia: " + elig.quote.slice(0, 140)); }
+  else if(fees){ verdict = "rejected"; why.push("Asks you to pay: " + fees.slice(0, 140)); }
+  else if(deadline && deadline < today){ verdict = "rejected"; why.push(`Deadline passed (${deadline})`); }
+  else {
+    if(elig.tunisia !== "yes") why.push("Tunisia eligibility not stated on the page");
+    const unclear = IS_CORE[typ].filter(k => ["unknown","claimed"].includes(funding[k].status));
+    if(typ !== "job" && unclear.length) why.push("Funding unclear: " + unclear.join(", "));
+    const unpaid = IS_CORE[typ].filter(k => funding[k].status === "no");
+    if(unpaid.length) why.push("Not paid for: " + unpaid.join(", "));
+    if(typ !== "job" && !deadline) why.push("No deadline found");
+    verdict = why.length ? "check" : "verified";
+  }
+  const score = Math.max(0, Math.min(100, parseInt(x.score, 10) || 0));
+  const core = IS_CORE[typ], paid = core.reduce((n, k) => n + ({covered: 1, partial: .5, claimed: .3}[funding[k].status] || 0), 0) / core.length;
+  const left = deadline ? (new Date(deadline) - new Date(today)) / 864e5 : null;
+  const urgency = left === null || left < 0 ? 0 : left <= 21 ? 10 : left <= 60 ? 6 : 3;
+  const VALUE = {job: 70, conference: 55, mobility: 60, fellowship: 85, scholarship: 90}, EFFORT = {job: 1, conference: 2, mobility: 4, fellowship: 6, scholarship: 10};
+  const priority = verdict === "rejected" ? 0 : Math.round(Math.max(0, Math.min(100, .35 * score + 25 * paid + {yes: 15, unknown: 7, no: 0}[elig.tunisia] + .15 * VALUE[typ] + urgency - EFFORT[typ] * .5)));
+  const evidence = [elig.quote ? {field: "eligibility", quote: elig.quote, url} : null, ...Object.entries(funding).filter(([, v]) => v.quote).map(([k, v]) => ({field: k, quote: v.quote, url}))].filter(Boolean);
+  return {id: "i-" + isHash(url), title: String(x.title || p.title || "").slice(0, 200), company: String(x.organiser || p.company || "").slice(0, 120),
+    url, via: p.url, source: "Search · " + (p.via || ""), type: typ, kind: IS_KIND[typ], category: D.types[typ],
+    mode: /remote|online|virtual/i.test(x.location || p.location || "") ? "remote" : "onsite", location: String(x.location || p.location || "").slice(0, 160),
+    salary: String(x.pay || p.salary || "").slice(0, 80), paid: x.pay || funding.stipend.status === "covered" ? "paid" : "unknown", deadline,
+    description: text.slice(0, 4000), summary: String(x.summary || "").slice(0, 400), score, ats: 0, fit: "", matched: [], missing: [], employment: "",
+    countries: [], regions: [], languages: [], requirements: [], elig, funding, fees, evidence, verdict, verdict_why: why.join("; "), priority,
+    search: "instant", found: new Date().toISOString(), tunisia: elig.tunisia === "unknown" ? "check" : elig.tunisia};
+}
+async function instantSearch(q){
+  q = q.trim(); if(q.length < 4) return toast("Type a bit more first");
+  if(!D.gemini_key) return toast("Instant search needs the Gemini key on GitHub");
+  if(IS_BUSY) return toast("A search is already running");
+  IS_BUSY = true;
+  const today = new Date().toISOString().slice(0, 10), box = $("#srun");
+  const log = [], say = m => { log.push(m); if(box) box.innerHTML = `<div class="sec" style="border-color:var(--accent)"><b>🔎 ${esc(q)}</b>${log.map((l, i) => `<div class="muted" style="font-size:13px">${i === log.length - 1 ? "⏳" : "✔"} ${esc(l)}</div>`).join("")}</div>`; };
+  try{
+    say("Planning the search…");
+    let plan = {type: guessType(q), title: q, web_queries: [q], site_keywords: [q], must: ""};
+    try{
+      const p = await isAsk(isFill(D.search_prompts.plan, {q: q.replace(/"/g, "'"), today}));
+      plan = {type: D.types[p.type] ? p.type : plan.type, title: String(p.title || q).slice(0, 120),
+        web_queries: (p.web_queries || []).map(String).filter(Boolean).slice(0, 8), site_keywords: (p.site_keywords || []).map(String).filter(Boolean).slice(0, 4), must: String(p.must || "")};
+      if(!plan.site_keywords.length) plan.site_keywords = [q]; if(!plan.web_queries.length) plan.web_queries = [q];
+    }catch(e){ say("AI planning unavailable: searching your words as typed"); }
+    const cands = isShortlist(await isFind(plan, say), q, plan, 12);
+    if(!cands.length){ say("Nothing found on the sources I can reach from here."); IS_BUSY = false; return; }
+    const pages = cands.map(c => {
+      const text = c.text || isText(c.html);
+      return {...c, text: text.slice(0, 9000), official: c.html && c.via !== "Remotive" && c.via !== "Jobicy" ? isOfficialLink(c.url, c.html) : ""};
+    }).filter(p => p.text.length > 200);
+    const rows = [], dropped = [];
+    for(let i = 0; i < pages.length; i += 4){
+      say(`Reading the pages and checking them (${Math.min(i + 4, pages.length)}/${pages.length})…`);
+      const part = pages.slice(i, i + 4);
+      const items = part.map((p, n) => `=== PAGE ${n} === ${p.url}${p.official ? `\nOfficial page (read it too): ${p.official}` : ""}\n${p.text.slice(0, 6000)}`).join("\n\n");
+      try{
+        const ans = await isAsk(isFill(D.search_prompts.extract, {q: q.replace(/"/g, "'"), must: plan.must || "what she asked for", items}),
+                                part.some(p => p.official) ? [{url_context: {}}] : null);
+        for(const x of (Array.isArray(ans) ? ans : ans.results || [])){
+          const p = part[parseInt(x.i, 10)]; if(!p) continue;
+          if(x.relevant) rows.push(isRecord(x, p, today)); else dropped.push({title: x.title || p.title, url: p.url, why: "Not a specific open opportunity for this request"});
+        }
+      }catch(e){ say("The free AI is busy: some pages were skipped (try again in a minute)"); }
+    }
+    // the same programme read from two pages ("VBC Summer School" / "Vienna BioCenter Summer School"): keep the best one
+    const seenIds = new Set(), seen = [], results = [];
+    for(const r of rows.sort((a, b) => b.priority - a.priority || b.score - a.score)){
+      const w = isWords(r.title.replace(/\b(20\d\d|\d+(st|nd|rd|th))\b|\(.*?\)/gi, "")), org = isNorm(r.company);
+      const same = s => [...s.w].every(x => w.has(x)) || [...w].every(x => s.w.has(x))
+        || (org && s.org === org && s.type === r.type && [...w].filter(x => s.w.has(x)).length >= 2);
+      if(seenIds.has(r.id) || seen.some(same)) continue;
+      seenIds.add(r.id); seen.push({w, org, type: r.type}); results.push(r);
+    }
+    const qw = [...isWords(q.replace(/\b20\d\d\b/g, ""))];
+    const onBoard = L().filter(r => !r.ghost && r.search !== "instant" && typeOf(r) === plan.type
+      && qw.filter(w => isWords(r.title).has(w)).length >= 2).slice(0, 6).map(r => r.id);
+    const entry = {id: "local-" + Date.now(), q, title: plan.title, type: plan.type, must: plan.must, at: new Date().toISOString(), pages: pages.length,
+      results: results.map(r => r.id), dropped: dropped.slice(0, 20), board: onBoard, local: true, web: !!D.tavily_key};
+    const rowStore = store("instantRows") || {}; results.forEach(r => rowStore[r.id] = r);
+    const entries = [entry, ...(store("instantSearches") || [])].slice(0, 10);
+    const keepIds = new Set(entries.flatMap(e => e.results));
+    store("instantRows", Object.fromEntries(Object.entries(rowStore).filter(([id]) => keepIds.has(id) || track[id])));
+    store("instantSearches", entries);
+    results.forEach(r => { if(!D.listings.some(x => x.id === r.id)) D.listings.push(r); });
+    searchOpen = entry.id;
+    if(box) box.innerHTML = "";
+    toast(`🔎 ${results.length} result${results.length === 1 ? "" : "s"} found`);
+  }catch(e){ say("Search stopped: " + e.message); }
+  IS_BUSY = false;
+  renderSearch();
+}
+let IS_BUSY = false;
+/* results of searches done on this device come back after a reload */
+function loadInstant(){
+  const rows = store("instantRows") || {};
+  for(const r of Object.values(rows)) if(!D.listings.some(x => x.id === r.id)) D.listings.push(r);
+}
+async function prepareApplication(id){
+  openDrawer(id);
+  const b = document.querySelector('#drawer [data-a="gen"]') || document.createElement("button");
+  const r = L().find(x => x.id === id);
+  if(b && r && !r.ai) generate(r, b);
+}
 function resultRow(r){
   return `<div class="sres"><div style="min-width:0"><b>${esc(r.title)}</b><div class="muted" style="font-size:12.5px">${esc(r.company || "")}${r.location ? " · " + esc(r.location) : ""}${r.deadline ? " · ⏰ " + fmtDate(r.deadline) : ""}</div>
     ${r.summary ? `<p style="margin:6px 0;font-size:13.5px">${esc(r.summary)}</p>` : ""}<div class="badges">${badges(r)}</div>
     ${r.verdict_why ? `<div class="muted" style="font-size:12.5px;margin-top:4px">${VERDICT[r.verdict] ? VERDICT[r.verdict][1].split(" ")[0] : ""} ${esc(r.verdict_why)}</div>` : ""}</div>
-    <div class="sact"><button class="btn small primary" data-open="${esc(r.id)}">Open & prepare</button><button class="btn small" data-track="${esc(r.id)}">${st(r.id) === "saved" ? "⭐ Tracked" : "☆ Track"}</button>
-    ${safeUrl(r.url) ? `<a class="btn small ghost" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">↗ Official page</a>` : ""}</div></div>`;
+    <div class="sact">${r.verdict !== "rejected" && D.gemini_key ? `<button class="btn small primary" data-prep="${esc(r.id)}">✍️ ${r.ai ? "My application" : "Prepare application"}</button>` : ""}
+    <button class="btn small" data-open="${esc(r.id)}">Details</button><button class="btn small" data-track="${esc(r.id)}">${st(r.id) === "saved" ? "⭐ Tracked" : "☆ Track"}</button>
+    ${safeUrl(r.url) ? `<a class="btn small ghost" href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener">↗ Apply on official page</a>` : ""}</div></div>`;
 }
 function renderSearch(){
-  const S = D.searches || [], byId = Object.fromEntries(L().map(r => [r.id, r]));
-  const done = new Set(S.map(x => x.q)), pend = (store("searchPending") || []).filter(p => !done.has(p.q) && (Date.now() - new Date(p.at)) < 36e5);
-  const web = S.length ? S[0].web : false;
+  const S = [...(store("instantSearches") || []), ...(D.searches || [])], byId = Object.fromEntries(L().map(r => [r.id, r]));
+  const done = new Set(S.filter(x => !x.local).map(x => x.q)), pend = (store("searchPending") || []).filter(p => !done.has(p.q) && (Date.now() - new Date(p.at)) < 36e5);
+  const web = !!D.tavily_key || (D.searches || []).some(x => x.web);
   searchOpen = searchOpen || ((S.find(x => !x.auto) || S[0] || {}).id);
-  $("#search").innerHTML = `<div class="sec"><form id="sform" class="sbar"><input type="search" id="sq" placeholder="e.g. paid AI conferences in Europe 2027 with travel grants" autocomplete="off"><button class="btn primary">🔎 Search</button></form>
+  const running = IS_BUSY ? ($("#srun") || {}).innerHTML || "" : "";
+  $("#search").innerHTML = `<div class="sec"><form id="sform" class="sbar"><input type="search" id="sq" placeholder="e.g. paid AI conferences in Europe 2027 with travel grants" autocomplete="off"><button class="btn primary">🔎 Search now</button></form>
       <div class="chips" style="margin-top:10px">${EXAMPLES.map(e => `<button class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div>
-      ${S.length && !web ? `<p class="muted" style="font-size:12.5px;margin:8px 0 0">⚠️ Web search engine not connected: searching trusted opportunity sites and job boards only. Add a free Tavily key for full web search (see below).</p>` : ""}
-      <div id="srun"></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">⚡ Runs right here in about a minute: the free AI reads each page, checks Tunisia eligibility, what is paid and any fee, and must quote the page.
+        Want it more thorough? <a href="#" id="sdeep">🔬 Deep search on GitHub</a> (about 5 minutes, reads every official page).</p>
+      ${!web ? `<p class="muted" style="font-size:12.5px;margin:6px 0 0">⚠️ Web search engine not connected: searching trusted opportunity sites and job boards only. Add a free Tavily key for full web search (see below).</p>` : ""}
+      <div id="srun">${running}</div>
       ${pend.map(p => `<div class="sec" style="margin-top:10px"><b>⏳ Searching: ${esc(p.q)}</b><p class="muted" style="margin:4px 0 0">Started ${fmtDate(p.at)}. Reload this page in a few minutes.</p></div>`).join("")}</div>
     ${[...S.filter(x => x.auto), ...S.filter(x => !x.auto)].map((x, i, all) => { const rows = (x.results || []).map(id => byId[id]).filter(Boolean).sort((a,b) => prio(b) - prio(a));
       const head = i === 0 && x.auto ? `<h2 style="margin:18px 0 4px">🧭 Watching for you</h2><p class="muted" style="margin:0 0 8px">These run by themselves every few days. New verified ones also come to Telegram.</p>`
@@ -1704,18 +1916,21 @@ function renderSearch(){
       const open = searchOpen === x.id;
       const fresh = rows.filter(r => r.found > lastSeen).length;
       return `${head}<div class="sec"><div class="shead" data-sid="${esc(x.id)}" style="cursor:pointer"><b>${open ? "▾" : "▸"} ${esc(x.title || x.q)}${fresh ? ` <span class="bd acc">${fresh} new</span>` : ""}</b>
-        <span class="muted" style="font-size:12.5px">${esc((D.types||{})[x.type] || "")} · ${x.auto ? "checked " : ""}${fmtDate(x.at)} · ✅ ${g("verified").length} · ❔ ${g("check").length} · ⛔ ${g("rejected").length}</span></div>
+        <span class="muted" style="font-size:12.5px">${x.local ? "⚡ " : ""}${esc((D.types||{})[x.type] || "")} · ${x.auto ? "checked " : ""}${fmtDate(x.at)} · ✅ ${g("verified").length} · ❔ ${g("check").length} · ⛔ ${g("rejected").length}</span></div>
         ${open ? `${x.must ? `<p class="muted" style="font-size:12.5px;margin:6px 0">Looked for: ${esc(x.must)} · ${x.pages} pages read</p>` : ""}
           ${[["verified","✅ Verified"],["check","❔ Needs checking"],["rejected","⛔ Rejected"]].map(([k,t]) => g(k).length ? `<h3 style="margin:14px 0 6px">${t} (${g(k).length})</h3>${g(k).map(resultRow).join("")}` : "").join("")}
+          ${(x.board||[]).filter(id => byId[id]).length ? `<h3 style="margin:14px 0 6px">📋 Already on your board</h3>${x.board.filter(id => byId[id]).map(id => `<div style="font-size:13.5px;margin:4px 0"><a href="#" data-open="${esc(id)}">${esc(byId[id].title)}</a> <span class="muted">${esc(byId[id].company || "")}</span></div>`).join("")}` : ""}
           ${!rows.length ? `<p class="muted">Nothing specific and open was found. Try other words${web ? "" : ", or connect the web search engine"}.</p>` : ""}
           ${(x.dropped||[]).length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Skipped pages (${x.dropped.length}): lists, news, expired or off-topic</summary>${x.dropped.map(d => `<div style="font-size:12.5px;margin:4px 0">${esc(d.title)} ${safeUrl(d.url) ? `<a href="${esc(safeUrl(d.url))}" target="_blank" rel="noopener">↗</a>` : ""}</div>`).join("")}</details>` : ""}` : ""}</div>`; }).join("")}
     <div class="sec"><details><summary style="cursor:pointer"><b>⚙️ Make search better (optional, free)</b></summary>
       <p style="margin:8px 0 4px"><b>Full web search:</b> create a free account at tavily.com (1,000 searches a month, no card), copy the API key, then on GitHub: repository → Settings → Secrets and variables → Actions → New secret named <code>TAVILY_API_KEY</code>. ${web ? "✅ Connected." : "Not connected yet."}</p>
       <p style="margin:8px 0 0"><b>One-tap searches:</b> on GitHub create a fine-grained token for this repository only with <i>Actions: read and write</i>, and save it as the secret <code>SEARCH_TOKEN</code>. ${D.dispatch ? "✅ Connected." : "Not connected yet: searches use the copy-and-paste steps."}</p></details></div>`;
-  const f = $("#sform"); f.onsubmit = e => { e.preventDefault(); startSearch($("#sq").value); };
+  const f = $("#sform"); f.onsubmit = e => { e.preventDefault(); instantSearch($("#sq").value); };
+  $("#sdeep").onclick = e => { e.preventDefault(); if(($("#sq").value || "").trim().length < 4) return toast("Type your search first, then press Deep search"); startSearch($("#sq").value); };
+  $("#search").querySelectorAll("[data-prep]").forEach(b => b.onclick = () => prepareApplication(b.dataset.prep));
   $("#search").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { $("#sq").value = b.dataset.ex; $("#sq").focus(); });
   $("#search").querySelectorAll("[data-sid]").forEach(h => h.onclick = () => { searchOpen = searchOpen === h.dataset.sid ? "-" : h.dataset.sid; renderSearch(); });
-  $("#search").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openDrawer(b.dataset.open));
+  $("#search").querySelectorAll("[data-open]").forEach(b => b.onclick = e => { e.preventDefault(); openDrawer(b.dataset.open); });
   $("#search").querySelectorAll("[data-track]").forEach(b => b.onclick = () => { setStatus(b.dataset.track, "saved"); toast("⭐ Tracked in My applications"); renderSearch(); });
 }
 

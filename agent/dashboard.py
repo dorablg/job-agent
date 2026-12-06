@@ -145,18 +145,21 @@ def _unique(rows: list[dict]) -> list[dict]:
 
 
 # Only the page's own inline script may run (pinned by hash); data can only be sent to Gemini and your Apps Script.
+# The Search page's instant search also reads the opportunity sites, two job boards and (optional) Tavily straight from the page.
 CSP = ("default-src 'none'; script-src {script}; style-src 'unsafe-inline'; img-src 'self' data: blob:; "
        "font-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.github.com https://script.google.com "
+       "https://api.tavily.com https://remotive.com https://jobicy.com{sites} "
        "https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'; "
        "frame-src 'none'; worker-src 'none'; manifest-src 'self'")
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
 
 
-def with_csp(html: str) -> str:
+def with_csp(html: str, sites: list[str] | None = None) -> str:
     """Fills the CSP meta tag with the SHA-256 of every inline <script> (after the payload is in place)."""
     hashes = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode("utf-8")).digest()).decode() + "'"
                       for m in _SCRIPT.finditer(html))
-    return html.replace("__CSP__", CSP.format(script=hashes or "'none'"), 1)
+    origins = "".join(" " + s.rstrip("/") for s in (sites or []) if re.fullmatch(r"https://[\w.-]+/?", s))
+    return html.replace("__CSP__", CSP.format(script=hashes or "'none'", sites=origins), 1)
 
 
 def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None, searches: list | None = None) -> Path:
@@ -165,6 +168,7 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
     today = datetime.now(UTC).date().isoformat()
     searches = load_searches() if searches is None else searches
     found = [opportunity.apply(enrich.apply(r), today) for r in search_rows(searches, listings)]
+    sites = [s for s in (cfg.get("opportunity_search") or {}).get("sites", []) if s.startswith("https://")]
     payload = {
         "generated": datetime.now(UTC).isoformat(),
         "listings": _unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found,
@@ -178,6 +182,10 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
         "dispatch": ({"repo": os.environ["GITHUB_REPOSITORY"], "token": os.environ["SEARCH_TOKEN"]}
                      if os.getenv("SEARCH_TOKEN") and os.getenv("GITHUB_REPOSITORY") else None),
         "repo": os.getenv("GITHUB_REPOSITORY", "dorablg/job-agent"),
+        # instant search (runs in the page): where to look and the same prompts as the GitHub search
+        "opp_sites": sites,
+        "search_prompts": {"plan": search.PLAN_PROMPT, "extract": search.EXTRACT_PROMPT},
+        "tavily_key": os.getenv("TAVILY_API_KEY", ""),
         "living_profile": profile.for_dashboard(),
         "applicant": applicant or {},
         "cv": cv_text[:12000],
@@ -194,7 +202,7 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
                if os.getenv("GMAIL_WEBAPP_URL", "").startswith("https://") and os.getenv("GMAIL_WEBAPP_KEY") else None),
     }
     blob = secure.encrypt(json.dumps(payload, ensure_ascii=False).encode("utf-8"), secure.password(), salt=secure.site_salt())
-    html = with_csp(TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", json.dumps(blob)))
+    html = with_csp(TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", json.dumps(blob)), sites)
     SITE.mkdir(exist_ok=True)
     out = SITE / "index.html"
     out.write_text(html, encoding="utf-8")

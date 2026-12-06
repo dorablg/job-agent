@@ -14,3 +14,5 @@ gmail_bridge_PRIVATE.gs
 .claude/
 .pytest_cache/
 .ruff_cache/
+
+reports/

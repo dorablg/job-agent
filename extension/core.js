@@ -131,121 +131,108 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
     throw new Error("The free AI is busy (" + err + "). Try again in a minute.");
   }
 
-  /* ---------- tiny PDF writer (text-only, ATS-friendly, no external library) ---------- */
-  const WIN = { "’": "'", "‘": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "...", "•": "\x95", " ": " " };
-  function pdfText(s) {
-    let out = "";
-    for (let ch of String(s)) {
-      if (/[--]/.test(ch)) ch = "•";  // odd bullets copied from PDFs
-      const c = WIN[ch] !== undefined ? WIN[ch] : ch;
-      const code = c.charCodeAt(0);
-      if (c === "(" || c === ")" || c === "\\") out += "\\" + c;
-      else if (code < 32) out += " ";
-      else if (code < 128) out += c;
-      else if (code < 256) out += "\\" + code.toString(8).padStart(3, "0");
-      else out += "?";
-    }
-    return out;
+  /* ---------- which master CV and letter strategy (same rules as agent/writing.py and the dashboard) ---------- */
+  const W_RESEARCH = /\b(research|safety|alignment|fellow(ship)?|phd|lab|scholar|summer school)\b/i;
+  const W_AI = /\b(ai|ml|machine learning|data|software|engineer(ing)?|developer|python|llm|nlp|computer vision)\b/i;
+  const W_OPS = /\b(fintech|payments?|kyc|aml|disputes?|operations|support|customer|onboarding|compliance|risk)\b/i;
+  const typeOf = r => (r && r.type) || "job";
+  function masterFor(r) {
+    const typ = typeOf(r), title = (r && r.title) || "";
+    if (["fellowship", "scholarship", "conference"].includes(typ) || (typ !== "job" && W_RESEARCH.test(title))) return "research";
+    if (W_OPS.test(title) && !/\b(ml|ai|machine learning|data scientist|engineer)\b/i.test(title)) return "ops";
+    if (["🤖", "📊", "💻", "🔬", "🎓"].some(c => String((r && r.category) || "").startsWith(c)) || W_AI.test(title)) return "ai";
+    return "ops";
   }
-  function wrap(text, size, width) {
-    const maxChars = Math.max(10, Math.floor(width / (size * 0.5)));
-    const lines = [];
-    for (const para of String(text).split("\n")) {
-      let line = "";
-      for (const w of para.split(/\s+/)) {
-        if ((line + " " + w).trim().length > maxChars) { if (line) lines.push(line); line = w; }
-        else line = (line + " " + w).trim();
-      }
-      lines.push(line);
-    }
-    return lines;
+  function strategyFor(r, master) {
+    const typ = typeOf(r);
+    if (typ === "scholarship") return /master|msc|m\.sc|degree|graduate/i.test((r && r.title) || "") ? "masters" : "fellowship";
+    if (["fellowship", "conference", "mobility"].includes(typ)) return typ;
+    return master === "ops" ? "fintech" : "job";
   }
-  /* blocks: [{text, size, bold, gap, indent}] -> PDF bytes as base64 */
-  function makePdf(blocks) {
-    const W = 595, H = 842, M = 50, pages = [[]];
-    let y = H - M;
-    for (const b of blocks) {
-      const size = b.size || 10.5, lead = size * 1.35, x = M + (b.indent || 0);
-      y -= b.gap || 0;
-      for (const ln of wrap(b.text, size, W - M - x)) {
-        if (y < M + lead) { pages.push([]); y = H - M; }
-        pages[pages.length - 1].push(`BT /${b.bold ? "F2" : "F1"} ${size} Tf ${x} ${y.toFixed(1)} Td (${pdfText(ln)}) Tj ET`);
-        y -= lead;
-      }
-      if (b.rule) { pages[pages.length - 1].push(`0.3 w ${M} ${(y + lead * 0.55).toFixed(1)} m ${W - M} ${(y + lead * 0.55).toFixed(1)} l S`); }
-    }
-    const objs = [];
-    const add = s => { objs.push(s); return objs.length; };
-    const catalog = add(""), pagesObj = add("");
-    const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-    const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
-    const kids = [];
-    for (const p of pages) {
-      const content = p.join("\n");
-      const cs = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-      kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${cs} 0 R >>`));
-    }
-    objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
-    objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
-    let pdf = "%PDF-1.4\n", offsets = [];
-    objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-    const xref = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
-    pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF`;
-    let bin = ""; for (let i = 0; i < pdf.length; i++) bin += String.fromCharCode(pdf.charCodeAt(i) & 255);
-    return btoa(bin);
-  }
-  const L = v => Array.isArray(v) ? v.map(x => typeof x === "object" && x ? Object.values(x).join(" — ") : String(x)) : (v ? [String(v)] : []);
-  function cvPdf(D, listing) {
+
+  /* ---------- PDFs: LaTeX-style CV and cover letter (extension/resume.js) ---------- */
+  /* the tailored CV for this posting, else the right master CV built from her current profile */
+  function cvFor(D, listing, page) {
     const c = listing && listing.ai && listing.ai.ats_cv;
-    if (!c) {  // no tailored CV for this posting: her base CV text
-      const A = D.applicant || {};
-      return makePdf([{ text: `${A.first_name || ""} ${A.last_name || ""}`, size: 18, bold: true },
-                      { text: D.cv || "", size: 10, gap: 8 }]);
-    }
-    const B = [{ text: c.name || "", size: 18, bold: true }];
-    if (c.headline) B.push({ text: c.headline, size: 11.5 });
-    B.push({ text: c.contact || "", size: 9.5, gap: 2 });
-    const H = t => B.push({ text: t, size: 11.5, bold: true, gap: 10, rule: true });
-    if (c.summary) { H("PROFESSIONAL SUMMARY"); B.push({ text: c.summary }); }
-    if ((c.skills || []).length) { H("SKILLS"); L(c.skills).forEach(s => B.push({ text: "• " + s, indent: 6 })); }
-    if ((c.experience || []).length) {
-      H("PROFESSIONAL EXPERIENCE");
-      for (const e of c.experience) {
-        if (typeof e !== "object") { B.push({ text: String(e) }); continue; }
-        B.push({ text: `${e.title || ""} — ${e.company || ""}`, bold: true, gap: 5 });
-        B.push({ text: [e.location, e.dates].filter(Boolean).join(" | "), size: 9.5 });
-        L(e.bullets).forEach(x => B.push({ text: "• " + x, indent: 6 }));
-      }
-    }
-    if ((c.projects || []).length) { H("PROJECTS"); for (const p of c.projects) { if (typeof p === "object") { B.push({ text: p.name || "", bold: true, gap: 4 }); L(p.bullets).forEach(x => B.push({ text: "• " + x, indent: 6 })); } } }
-    if ((c.education || []).length) { H("EDUCATION"); c.education.forEach(e => B.push({ text: typeof e === "object" ? `${e.degree || ""} — ${e.school || ""}${e.dates ? " (" + e.dates + ")" : ""}` : String(e) })); }
-    if ((c.certifications || []).length) { H("CERTIFICATIONS"); L(c.certifications).forEach(x => B.push({ text: "• " + x, indent: 6 })); }
-    if ((c.languages || []).length) { H("LANGUAGES"); B.push({ text: L(c.languages).join(", ") }); }
-    return makePdf(B);
+    if (c && typeof c === "object") return c;
+    const r = listing || { title: (page && page.title) || "" };
+    const base = (D.base_cvs || {})[masterFor(r)] || Object.values(D.base_cvs || {})[0];
+    if (base) return base;
+    const A = D.applicant || {};   // very old dashboard data: plain CV text
+    return { name: `${A.first_name || ""} ${A.last_name || ""}`.trim(), summary: (D.cv || "").slice(0, 3000) };
   }
-  function letterPdf(D, text) {
-    const A = D.applicant || {};
-    return makePdf([{ text: `${A.first_name || ""} ${A.last_name || ""}`, size: 14, bold: true },
-                    { text: [A.email, A.phone, A.location].filter(Boolean).join(" | "), size: 9.5 },
-                    { text: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }), gap: 14 },
-                    { text: text || "", gap: 10 }]);
+  function cvPdf(D, listing, page) { return FLOUS_RESUME.cvPdf(cvFor(D, listing, page), D.applicant || {}).b64; }
+  function letterPdf(D, text) { return FLOUS_RESUME.letterPdf(text, D.applicant || {}).b64; }
+
+  /* ---------- claim check (same rules as the dashboard's Final check) ---------- */
+  const wNorm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}_%.,]+/gu, " ").replace(/\s+/g, " ").trim();
+  const wNums = s => new Set((wNorm(s).match(/(?<![\w.])\d+(?:[.,]\d+)*%?/g) || []).map(n => n.replace(/[.,]$/, "").replaceAll(",", "")));
+  const L = v => Array.isArray(v) ? v.map(x => typeof x === "object" && x ? Object.values(x).join(" — ") : String(x)) : (v ? [String(v)] : []);
+  function kitCheck(D, r, ai, studentOk) {
+    const A = D.applicant || {}, Wr = D.writing || {}, cv = ai.ats_cv || null, letter = ai.cover_letter || "";
+    const name = A.first_name ? `${A.first_name} ${A.last_name || ""}`.trim() : "";
+    const src = [D.profile, D.cv, r.title, r.company, r.description].join("\n"), srcN = wNorm(src), nums = wNums(src);
+    const ph = new RegExp(Wr.placeholder || String.raw`\[[^\]\n]{2,40}\]`, "gi"), study = new RegExp(Wr.study || "polytech", "i");
+    const texts = {};
+    if (letter) texts["Cover letter"] = letter;
+    (Array.isArray(ai.screening_answers) ? ai.screening_answers : []).forEach((a, i) => { if (a && a.answer) texts[`Answer ${i + 1}`] = String(a.answer); });
+    if (cv) {
+      texts["CV summary"] = `${cv.summary || ""} ${cv.headline || ""}`;
+      (cv.experience || []).forEach(e => { if (e && typeof e === "object") texts[`CV · ${e.company || ""}`] = L(e.bullets).join(" ") + " " + (e.dates || ""); });
+      (cv.projects || []).forEach(p => { if (p && typeof p === "object") texts[`CV · ${p.name || ""}`] = L(p.bullets).join(" "); });
+    }
+    const issues = [], add = (level, where, what, why) => issues.push({ level, where, what, why });
+    for (const [where, t] of Object.entries(texts)) {
+      const low = t.toLowerCase();
+      for (const n of wNums(t)) if (n && !nums.has(n) && !/^20[2-3]\d$/.test(n) && !["0", "1", "2"].includes(n)) add("error", where, n, "number not in your profile, CV or the posting");
+      for (const m of t.matchAll(ph)) add("error", where, m[0], "placeholder left in the text");
+      for (const b of Wr.banned || []) if (low.includes(b)) add("warn", where, b, "generic phrase: say something specific instead");
+      if (!studentOk && study.test(t)) add("error", where, t.match(study)[0], "job application: don't mention studies in progress");
+      for (const [pid, terms] of Object.entries(Wr.pending_terms || {})) for (const term of terms)
+        if (new RegExp(String.raw`\b` + term.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`) + String.raw`\b`).test(t)) add("error", where, term, `unconfirmed fact (${pid})`);
+    }
+    for (const e of (cv && cv.experience) || []) {
+      const company = e && typeof e === "object" ? String(e.company || "").split("(")[0].trim() : "";
+      if (company && !srcN.includes(wNorm(company)) && !srcN.split(" ").includes(wNorm(company.split(" ")[0]))) add("error", "CV", company, "employer not in your profile or CV");
+    }
+    if (name && cv && cv.name && wNorm(cv.name) !== wNorm(name)) add("error", "CV", cv.name, `name should be ${name}`);
+    return issues;
   }
+  const kitErrors = issues => issues.filter(i => i.level === "error").length;
 
   /* ---------- write a tailored kit (ATS CV, cover letter, answers) for a posting that has none ---------- */
   async function generateKit(D, listing, page) {
-    const r = listing || {};
+    const r = Object.assign({ title: page.title, company: page.host, description: page.text }, listing || {});
     const desc = (r.description || page.text || "").slice(0, 9000);
     const kind = r.kind || (/intern|stage|tirocinio/i.test(page.title) ? "internship" : "job");
-    const prompt = (D.prompt || "").replace("{student_rule}", studentRule(D, listing, page))
-      .replace("{kind_note}", ((D.kind_notes || {})[kind]) || "").replace("{profile}", D.profile || "").replace("{cv}", (D.cv || "").slice(0, 12000))
+    const Wr = D.writing || {}, master = masterFor(r), M = (Wr.masters || {})[master];
+    const rule = studentRule(D, listing, page), studentOk = rule !== D.student_no;
+    const strategy = Wr.strategies ? "LETTER STRATEGY: " + Wr.strategies[strategyFor(r, master)] : ((D.kind_notes || {})[kind]) || "";
+    const prompt = (D.prompt || "").replace("{student_rule}", rule).replace("{kind_note}", strategy)
+      .replace("{cv_version}", M ? M.text : "").replace("{writing_steps}", Wr.steps || "")
+      .replace("{profile}", D.profile || "").replace("{cv}", (D.cv || "").slice(0, 12000))
       .replace("{kind}", kind).replace("{category}", r.category || "").replace("{title}", r.title || page.title)
       .replaceAll("{company}", r.company || page.host).replace("{location}", r.location || "n/a").replace("{mode}", r.mode || "")
       .replace("{desc}", desc).replace("{matched}", (r.matched || []).join(", ") || "none").replace("{missing}", (r.missing || []).join(", ") || "none");
     if (!prompt.trim()) return null;
-    const kit = await ask(D.gemini_key, prompt);
-    return kit && kit.ats_cv ? kit : null;
+    const write = async extra => {
+      const kit = await ask(D.gemini_key, prompt + extra);
+      if (!kit || !kit.ats_cv) return null;
+      if (!studentOk && Array.isArray(kit.ats_cv.education))   // jobs: never show studies in progress
+        kit.ats_cv.education = kit.ats_cv.education.filter(e => !/polytech|engineering degree|in progress|ongoing|expected/i.test(JSON.stringify(e)));
+      return [kit, kitCheck(D, r, kit, studentOk)];
+    };
+    let got = await write("");
+    if (got && got[1].length) {   // the claim check found something: one retry with the exact list, keep the better one
+      const fix = "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (remove anything not supported by the profile or CV, never replace it with something else invented):\n"
+        + got[1].slice(0, 20).map(i => `- ${i.where}: "${i.what}" (${i.why})`).join("\n");
+      const again = await write(fix).catch(() => null);
+      if (again && kitErrors(again[1]) <= kitErrors(got[1])) got = again;
+    }
+    if (!got || kitErrors(got[1])) return null;   // never attach a CV that invents things: use the master CV instead
+    return Object.assign(got[0], { checks: got[1], master, ready: true });
   }
 
-  return { DASHBOARD, loadDashboard, fetchBlob, deriveKey, decryptBlob, matchListing, buildPrompt, ask, cvPdf, letterPdf, makePdf, studentRule, generateKit };
+  return { DASHBOARD, loadDashboard, fetchBlob, deriveKey, decryptBlob, matchListing, buildPrompt, ask, cvFor, cvPdf, letterPdf,
+           masterFor, strategyFor, kitCheck, studentRule, generateKit };
 })();

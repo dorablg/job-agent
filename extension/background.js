@@ -1,5 +1,5 @@
 /* Flous Apply Assistant — coordinates: read form (all frames) -> AI answers -> fill + attach files. */
-importScripts("core.js");
+importScripts("resume.js", "core.js");
 
 let CACHE = null;  // decrypted dashboard data, kept only while the browser is open
 
@@ -56,7 +56,7 @@ async function fillTab(tabId, opts = {}) {
   const base = `${A.first_name || "CV"}_${A.last_name || ""}`.replace(/\s+/g, "_");
   const letterAnswer = (out.answers || []).map(a => String(a.value || "")).find(v => v.length > 600) || "";
   const letter = (listing && listing.ai && listing.ai.cover_letter) || letterAnswer;
-  const files = { cv: { name: `${base}_CV.pdf`, b64: FLOUS.cvPdf(D, listing) } };
+  const files = { cv: { name: `${base}_CV.pdf`, b64: FLOUS.cvPdf(D, listing, page) } };
   if (letter) files.cover_letter = { name: `${base}_Cover_Letter.pdf`, b64: FLOUS.letterPdf(D, letter) };
   let total = { filled: 0, attached: 0, left: 0, leftItems: [], missing: [], frameId: frames[0].frameId };
   const fillOpts = { consent: !!opts.consent, quiet: !!opts.quiet };

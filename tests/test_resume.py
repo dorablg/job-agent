@@ -1,0 +1,74 @@
+"""Her CV as structured data (cv/profile.yaml `resume:`) and the LaTeX-style PDF engine (extension/resume.js)."""
+import io
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from agent import dashboard, resume
+
+ROOT = Path(__file__).resolve().parent.parent
+NODE = shutil.which("node")
+APPLICANT = {"first_name": "Dorra", "last_name": "Bouallegue", "email": "dorra@example.com", "phone": "+216 00 000 000",
+             "location": "Sousse, Tunisia", "linkedin": "https://linkedin.com/in/example", "github": "https://github.com/example"}
+PROFILE = {
+    "identity": {"name": "Dorra Bouallegue", "base": "Sousse, Tunisia"},
+    "resume": {
+        "headlines": {"ops": "Fintech Operations", "ai": "Applied ML", "research": "Applied ML research"},
+        "summaries": {"ops": "Resolves  PayPal Europe\n cases.", "ai": "Builds ML models.", "research": "Studies models."},
+        "experience": [{"title": "Team Mentor", "company": "PayPal Europe (through Transcom)", "dates": "Sep 2025 – Present",
+                        "bullets": ["Own complex cases end to end.", "Mentor 3 teams."]},
+                       {"title": "AI Intern", "company": "Enova Robotics", "dates": "Feb 2025 – Jun 2025",
+                        "bullets": ["Trained SVM and Random Forest models, contributing to a 30% reduction in errors."]}],
+        "projects": [{"name": "Call-Centre Monitoring System", "tech": "MERN, WebRTC", "dates": "2024", "bullets": ["Led 17 people."]}],
+        "education": [{"degree": "Bachelor's Degree in Computer Science", "school": "ISIMa", "dates": "2022 – 2025"}],
+        "certifications": ["NVIDIA: AI for Predictive Maintenance", "Google: Gen AI Fundamentals"],
+        "skills": {"ops": ["Operations: Case Management, Escalation"], "ai": ["Machine Learning: TensorFlow, LLMs"],
+                   "research": ["Methods: Forecasting"]},
+        "languages": "Arabic (native), French (advanced), English (C1)",
+    },
+}
+
+
+def test_three_master_cvs_from_the_profile():
+    cvs = resume.base_cvs(APPLICANT, PROFILE)
+    assert set(cvs) == {"ai", "ops", "research"}
+    ops = cvs["ops"]
+    assert ops["name"] == "Dorra Bouallegue" and ops["summary"] == "Resolves PayPal Europe cases."
+    assert ops["skills"] == ["Operations: Case Management, Escalation"] and ops["order"][1] == "experience"
+    assert cvs["research"]["order"][1] == "education"
+    assert ops["languages"] == ["Arabic (native)", "French (advanced)", "English (C1)"]
+    assert "dorra@example.com" in ops["contact"]
+    assert resume.base_cvs(APPLICANT, {"identity": {}}) == {}       # no resume section: nothing (old CV text is used)
+
+
+def test_clean_cv_text_for_the_ai():
+    t = resume.text(PROFILE)
+    assert "Team Mentor, PayPal Europe (through Transcom), Sep 2025 – Present" in t
+    assert "- Mentor 3 teams." in t and "Machine Learning: TensorFlow, LLMs" in t and "T eam" not in t
+
+
+def test_dashboard_inlines_the_pdf_engine(monkeypatch, tmp_path):
+    monkeypatch.setattr(dashboard, "SITE", tmp_path)
+    monkeypatch.setenv("DASHBOARD_PASSWORD", "pw-123")
+    html = dashboard.build({}, "cv text", {"categories": []}, searches=[]).read_text(encoding="utf-8")
+    assert "var FLOUS_RESUME" in html and "/*__RESUME_JS__*/" not in html
+
+
+@pytest.mark.skipif(not NODE, reason="node is not installed")
+def test_latex_style_pdf_is_one_page_and_readable_by_an_ats(tmp_path):
+    pypdf = pytest.importorskip("pypdf")
+    data = tmp_path / "cv.json"
+    data.write_text(json.dumps({"cv": resume.base_cvs(APPLICANT, PROFILE)["ops"], "applicant": APPLICANT}), encoding="utf-8")
+    out = tmp_path / "cv.pdf"
+    r = subprocess.run([NODE, str(ROOT / "tests" / "js" / "resume_test.js"), str(data), str(out)],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr + r.stdout
+    reader = pypdf.PdfReader(io.BytesIO(out.read_bytes()))
+    text = " ".join(reader.pages[0].extract_text().split())
+    assert len(reader.pages) == 1 and reader.metadata.title == "Dorra Bouallegue - CV"
+    for words in ("PayPal Europe (through Transcom)", "Sep 2025 – Present", "Own complex cases end to end.",
+                  "EXPERIENCE", "Operations: Case Management, Escalation", "30% reduction", "Arabic (native)"):
+        assert words in text, words

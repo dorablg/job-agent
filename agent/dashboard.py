@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, opportunity, profile, search, secure, tailor, writing
+from . import enrich, opportunity, profile, resume, search, secure, tailor, writing
 from .sources import Job
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +20,7 @@ SEARCHES = ROOT / "state" / "searches.enc"
 SITE = ROOT / "site"
 TEMPLATE = Path(__file__).with_name("dashboard_template.html")
 STATIC = Path(__file__).with_name("static")
+RESUME_JS = ROOT / "extension" / "resume.js"   # the LaTeX-style CV/letter PDF writer, shared with the extension
 KEEP_DAYS = 60
 MAX_LISTINGS = 400
 
@@ -191,6 +192,8 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
         "writing": writing.for_dashboard(profile.pending(profile.load()), cfg.get("profile", "") or profile.for_ai()[0]),
         "applicant": applicant or {},
         "cv": cv_text[:12000],
+        # the 3 master CVs built from cv/profile.yaml's resume section (LaTeX-style PDF when a posting has no tailored CV)
+        "base_cvs": resume.base_cvs(applicant or {}),
         "profile": cfg.get("profile", ""),
         "prompt": tailor.PROMPT,
         "student_rules": {c["name"]: tailor.student_rule(c["name"], cfg) for c in cfg.get("categories", [])},
@@ -204,7 +207,8 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
                if os.getenv("GMAIL_WEBAPP_URL", "").startswith("https://") and os.getenv("GMAIL_WEBAPP_KEY") else None),
     }
     blob = secure.encrypt(json.dumps(payload, ensure_ascii=False).encode("utf-8"), secure.password(), salt=secure.site_salt())
-    html = with_csp(TEMPLATE.read_text(encoding="utf-8").replace("__PAYLOAD__", json.dumps(blob)), sites)
+    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__RESUME_JS__*/", RESUME_JS.read_text(encoding="utf-8"), 1)
+    html = with_csp(html.replace("__PAYLOAD__", json.dumps(blob)), sites)
     SITE.mkdir(exist_ok=True)
     out = SITE / "index.html"
     out.write_text(html, encoding="utf-8")

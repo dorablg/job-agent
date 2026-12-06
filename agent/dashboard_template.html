@@ -318,14 +318,15 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .qa{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:var(--panel2)}
 .qa b{display:block;margin-bottom:4px}
 .qa p{margin:0 0 6px;white-space:pre-wrap}
-.paper{background:var(--paper);color:var(--paper-ink);border-radius:8px;padding:34px 38px;box-shadow:0 2px 18px rgba(0,0,0,.12);max-width:780px;margin:0 auto;font:13px/1.45 Calibri,Arial,sans-serif}
-.paper h1{font-size:24px;margin:0;text-align:center}
-.paper .hl{text-align:center;font-size:14px;margin:2px 0}
-.paper .ct{text-align:center;font-size:12px;color:#444;margin-bottom:10px}
-.paper h2{font-size:13px;letter-spacing:.06em;color:#1f3a8a;border-bottom:1.5px solid #1f3a8a;padding-bottom:2px;margin:14px 0 6px}
-.paper .job{margin:6px 0 2px;font-weight:700}
-.paper .when{color:#555;font-size:12px}
-.paper ul{margin:3px 0 4px;padding-left:18px}
+.paper{background:var(--paper);color:var(--paper-ink);border-radius:8px;padding:40px 46px;box-shadow:0 2px 18px rgba(0,0,0,.12);max-width:780px;margin:0 auto;font:13px/1.32 "Latin Modern Roman","CMU Serif","Times New Roman",Times,serif}
+.paper h1{font-size:31px;font-weight:400;font-variant:small-caps;margin:0;text-align:center;letter-spacing:.01em}
+.paper .hl{text-align:center;font-style:italic;font-size:13.5px;margin:2px 0}
+.paper .ct{text-align:center;font-size:12px;margin:4px 0 6px}.paper .ct a{color:inherit}
+.paper h2{font-size:16px;font-weight:400;font-variant:small-caps;letter-spacing:.02em;border-bottom:.7px solid currentColor;padding-bottom:1px;margin:11px 0 5px}
+.paper .row{display:flex;justify-content:space-between;gap:12px}.paper .row.it{font-style:italic;font-size:12.6px}
+.paper .ent{margin-top:6px}.paper p{margin:0;text-align:justify}
+.paper ul{margin:1px 0 2px;padding-left:20px}.paper li{text-align:justify;margin:0}
+.paper .cols{columns:2;column-gap:28px}
 .timeline{border-left:2px solid var(--line);margin-left:6px;padding-left:16px}
 .tl{position:relative;padding:4px 0 10px}
 .tl::before{content:"";position:absolute;left:-22px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
@@ -498,6 +499,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 <div class="toast" id="toast"></div>
 
 <script>
+/*__RESUME_JS__*/
 const BLOB = __PAYLOAD__;
 const STATUSES = {new:"New",queued:"Agent queue",saved:"Saved",applied:"Applied",assessment:"Assessment",interview:"Interview",offer:"Offer",rejected:"Rejected",skip:"Not applicable",withdrawn:"Withdrawn",expired:"Expired"};
 const SICON = {new:"🆕",queued:"🤖",saved:"⭐",applied:"📨",assessment:"🧪",interview:"🗣",offer:"🎉",rejected:"✖",skip:"🙈",withdrawn:"↩️",expired:"⌛"};
@@ -1111,7 +1113,7 @@ function tabKit(r){
       ${ai.ats_cv?`<button class="btn small" data-a="pdf">⬇ PDF (best for ATS)</button> <button class="btn small" data-a="word">⬇ Word</button> <button class="btn small ghost" data-a="tabcv">Preview</button>`:`<span class="muted">Generate the apply kit first.</span>`}</div></div>
     <div class="step"><div><h4>Check the cover letter <span class="muted" style="font-weight:400">(edits are saved)</span></h4>
       <textarea id="letter" placeholder="${D.gemini_key?"Generate the apply kit to write it":"No cover letter yet"}">${esc(letter)}</textarea>
-      <div style="margin-top:6px"><button class="btn small" data-a="copyletter">📋 Copy</button> <button class="btn small" data-a="letterdoc">⬇ Word</button></div></div></div>
+      <div style="margin-top:6px"><button class="btn small" data-a="copyletter">📋 Copy</button> <button class="btn small" data-a="letterpdf">⬇ PDF</button> <button class="btn small" data-a="letterdoc">⬇ Word</button></div></div></div>
     <div class="step"><div><h4>Open the application and auto-fill it</h4>
       <p class="muted" style="margin:0 0 8px">🚀 Apply copies your cover letter and opens the form. Then click <b>⚡ Fill application</b> in your bookmarks bar (set it up in the Autofill tab).</p>
       <button class="btn primary small" data-a="apply">🚀 Apply</button></div></div>
@@ -1121,19 +1123,34 @@ function tabKit(r){
       <p class="muted" style="font-size:12.5px;margin:6px 0 0">If Gmail is connected, the confirmation, interview or rejection emails will update this automatically.</p></div></div>
   </div></div>`;
 }
+/* CV as HTML: the same LaTeX-style layout as the PDF (preview and Word). Rows put the dates flush right
+   (flex in the browser, a right tab stop in Word). */
 function cvHTML(c){
-  const L2 = v => list(v);
-  return `<h1>${esc(c.name||"")}</h1>${c.headline?`<div class="hl">${esc(c.headline)}</div>`:""}<div class="ct">${esc(c.contact||"")}</div>
-  ${c.summary?`<h2>PROFESSIONAL SUMMARY</h2><div>${esc(c.summary)}</div>`:""}
-  ${(c.skills||[]).length?`<h2>SKILLS</h2><ul>${L2(c.skills).map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}
-  ${(c.experience||[]).length?`<h2>PROFESSIONAL EXPERIENCE</h2>${c.experience.map(e => typeof e!=="object"?`<div>${esc(e)}</div>`:
-    `<div class="job">${esc(e.title||"")} — ${esc(e.company||"")}</div><div class="when">${esc([e.location,e.dates].filter(Boolean).join(" | "))}</div><ul>${L2(e.bullets).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`).join("")}`:""}
-  ${(c.projects||[]).length?`<h2>PROJECTS</h2>${c.projects.map(p => typeof p!=="object"?`<div>${esc(p)}</div>`:`<div class="job">${esc(p.name||"")}</div><ul>${L2(p.bullets).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`).join("")}`:""}
-  ${(c.education||[]).length?`<h2>EDUCATION</h2>${c.education.map(e => `<div>${typeof e==="object"?`<b>${esc(e.degree||"")}</b> — ${esc(e.school||"")}${e.dates?` (${esc(e.dates)})`:""}`:esc(e)}</div>`).join("")}`:""}
-  ${(c.certifications||[]).length?`<h2>CERTIFICATIONS</h2><ul>${L2(c.certifications).map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}
-  ${(c.languages||[]).length?`<h2>LANGUAGES</h2><div>${esc(L2(c.languages).join(", "))}</div>`:""}`;
+  c = c || {};
+  const A = D.applicant || {}, T = `<span style="mso-tab-count:1"> </span>`;
+  const row = (l, r, it) => `<div class="row${it?" it":""}" style="tab-stops:right 7.2in"><span>${l}</span>${T}<span>${r||""}</span></div>`;
+  const ul = v => list(v).length ? `<ul>${list(v).map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : "";
+  const contact = [A.email && `<a href="mailto:${esc(A.email)}">${esc(A.email)}</a>`, A.phone && esc(A.phone), A.location && esc(A.location),
+    ...[A.linkedin, A.github].filter(Boolean).map(u => `<a href="${esc(safeUrl(/^https?:/.test(u) ? u : "https://" + u) || "#")}">${esc(String(u).replace(/^https?:\/\/(www\.)?/, ""))}</a>`)].filter(Boolean);
+  const S = {
+    summary: () => c.summary ? `<h2>Summary</h2><p>${esc(c.summary)}</p>` : "",
+    experience: () => (c.experience||[]).length ? `<h2>Experience</h2>` + c.experience.map(e => typeof e !== "object" ? `<p>${esc(e)}</p>` :
+      `<div class="ent">${row(`<b>${esc(e.company || e.title || "")}</b>`, esc(e.dates))}${e.company && e.title || e.location ? row(esc(e.company ? e.title || "" : ""), esc(e.location), 1) : ""}${ul(e.bullets)}</div>`).join("") : "",
+    projects: () => (c.projects||[]).length ? `<h2>Projects</h2>` + c.projects.map(p => typeof p !== "object" ? `<p>${esc(p)}</p>` :
+      `<div class="ent">${row(`<b>${esc(p.name||"")}</b>${p.tech ? ` | <i>${esc(list(p.tech).join(", "))}</i>` : ""}`, esc(p.dates))}${p.role ? row(esc(p.role), "", 1) : ""}${ul(p.bullets)}</div>`).join("") : "",
+    skills: () => list(c.skills).length ? `<h2>Skills</h2>` + list(c.skills).map(x => { const m = x.match(/^([^:]{2,40}):\s*(.+)$/); return `<div>${m ? `<b>${esc(m[1])}:</b> ${esc(m[2])}` : esc(x)}</div>`; }).join("") : "",
+    education: () => (c.education||[]).length ? `<h2>Education</h2>` + c.education.map(e => typeof e !== "object" ? `<p>${esc(e)}</p>` :
+      `<div class="ent">${row(`<b>${esc(e.school || e.degree || "")}</b>`, esc(e.dates))}${e.school && e.degree || e.location ? row(esc(e.school ? e.degree || "" : ""), esc(e.location), 1) : ""}</div>`).join("") : "",
+    certifications: () => list(c.certifications).length ? `<h2>Certifications</h2><ul class="${list(c.certifications).length > 3 ? "cols" : ""}">${list(c.certifications).map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "",
+    languages: () => list(c.languages).length ? `<h2>Languages</h2><div>${esc(list(c.languages).join("  ·  "))}</div>` : "",
+  };
+  const order = Array.isArray(c.order) && c.order.length ? c.order : ["summary","experience","projects","skills","education","certifications","languages"];
+  return `<h1>${esc(c.name || `${A.first_name||""} ${A.last_name||""}`)}</h1>${c.headline?`<div class="hl">${esc(c.headline)}</div>`:""}
+  <div class="ct">${contact.length ? contact.join(" &nbsp;|&nbsp; ") : esc(c.contact||"")}</div>${order.map(k => S[k] ? S[k]() : "").join("")}`;
 }
-const PAPER_CSS = `body{margin:0;font:11pt/1.4 Calibri,Arial,sans-serif;color:#111}h1{font-size:20pt;margin:0;text-align:center}.hl{text-align:center;font-size:12pt}.ct{text-align:center;font-size:9.5pt;color:#333;margin-bottom:8pt}h2{font-size:11pt;letter-spacing:.5pt;color:#1f3a8a;border-bottom:1pt solid #1f3a8a;margin:10pt 0 4pt;padding-bottom:1pt}.job{font-weight:700;margin-top:5pt}.when{color:#555;font-size:9.5pt}ul{margin:2pt 0 3pt;padding-left:14pt}li{margin:1pt 0}@page{size:A4;margin:14mm 16mm}`;
+const PAPER_CSS = `body{margin:0;font:10.5pt/1.25 "Latin Modern Roman","CMU Serif","Times New Roman",Times,serif;color:#000}a{color:#000}h1{font-size:24pt;font-weight:400;font-variant:small-caps;margin:0;text-align:center}.hl{text-align:center;font-style:italic}.ct{text-align:center;font-size:9.5pt;margin:3pt 0 4pt}h2{font-size:12.5pt;font-weight:400;font-variant:small-caps;border-bottom:.6pt solid #000;margin:8pt 0 3pt;padding-bottom:1pt}.row{display:flex;justify-content:space-between}.row.it{font-style:italic}.ent{margin-top:4pt}p{margin:0;text-align:justify}ul{margin:1pt 0 2pt;padding-left:16pt}li{text-align:justify}.cols{columns:2}@page{size:A4;margin:14mm 15mm}`;
+/* real PDF files from the shared engine (extension/resume.js): LaTeX-style, one page, ATS-readable */
+function pdfDownload(name, b64){ download(name, FLOUS_RESUME.toBytes(b64), "application/pdf"); }
 /* ---------- ATS CV: edited copy, live ATS check, keyword verification ---------- */
 let cvMode = "preview";
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -1228,7 +1245,7 @@ function tabCV(r){
       ${edited?`<button class="btn small ghost" data-a="cvreset" title="Undo all your edits">↺ Reset to AI version</button>`:""}
       <button class="btn small primary" data-a="pdf">⬇ PDF</button><button class="btn small" data-a="word">⬇ Word</button><button class="btn small" data-a="copycv">📋 Copy</button></div>
     <div id="cvBody">${cvMode === "edit" ? cvEditor(c) : `<div class="paper">${cvHTML(c)}</div>`}</div>
-    <p class="muted" style="font-size:12.5px;text-align:center">ATS-friendly: one column, standard headings, no tables, photos or icons. Edits save automatically on this device.</p>`;
+    <p class="muted" style="font-size:12.5px;text-align:center">LaTeX-style and ATS-friendly: one page, one column, standard headings, real text, no photos or icons. Edits save automatically on this device.</p>`;
 }
 function bindCV(r){
   const body = $("#dbody");
@@ -1266,7 +1283,7 @@ function tabNotes(r){
 }
 function download(name, html, type){
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["﻿"+html], {type}));
+  a.href = URL.createObjectURL(new Blob(html instanceof Uint8Array ? [html] : ["﻿"+html], {type}));
   a.download = name.replace(/[^\w\- .]+/g,"_").slice(0,90); a.click();
 }
 function docHtml(title, body){ return `<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PAPER_CSS}</style></head><body>${body}</body></html>`; }
@@ -1284,11 +1301,8 @@ async function action(r, a, btn){
   if(a === "word") return download(`${fname}.doc`, docHtml("CV", cvHTML(cvOf(r))), "application/msword");
   if(a === "copycv") return copy(cvPlain(cvOf(r)), "CV text copied ✔");
   if(a === "cvreset"){ if(!confirm("Undo all your edits to this CV?")) return; if(track[r.id]){ delete track[r.id].cv; delete track[r.id].kwOk; store("track", track); } return renderDrawer(); }
-  if(a === "pdf"){
-    const w = window.open("", "_blank"); if(!w) return toast("Allow pop-ups to save the PDF");
-    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(fname)}</title><style>${PAPER_CSS}</style></head><body>${cvHTML(cvOf(r))}</body></html>`);
-    w.document.close(); setTimeout(() => { try{ w.focus(); w.print(); }catch(e){} }, 300); toast("Choose “Save as PDF” in the print window"); return;
-  }
+  if(a === "pdf") return pdfDownload(`${fname}_CV.pdf`, FLOUS_RESUME.cvPdf(cvOf(r), D.applicant || {}).b64);
+  if(a === "letterpdf") return letter().trim() ? pdfDownload(`${fname}_Cover_Letter.pdf`, FLOUS_RESUME.letterPdf(letter(), D.applicant || {}).b64) : toast("No cover letter yet");
   if(a === "markapplied"){ setStatus(r.id, "applied"); renderDrawer(); renderAll(); return toast("Marked as applied 📨. Moved to My applications"); }
   if(a === "apply"){
     const l = letter(); if(l){ try{ await navigator.clipboard.writeText(l); }catch(e){} }
@@ -2038,7 +2052,14 @@ function renderLiving(){
     ${(P.pending||[]).length ? `<div class="sec" style="border-color:#f59e0b"><b>❔ Waiting for your approval (${P.pending.length})</b>
       <p class="muted" style="margin:4px 0 8px">These are never put on an application until you set <code>confirmed: true</code> for them.</p>
       ${P.pending.map(x => `<div class="req"><span>❔</span><div>${esc(x.text)}<small>Source: ${esc(x.source)}</small></div></div>`).join("")}</div>` : ""}
-    <details><summary style="cursor:pointer" class="muted">Show exactly what the AI reads</summary><p style="white-space:pre-wrap;font-size:13px">${esc(P.text)}</p></details>`;
+    <details><summary style="cursor:pointer" class="muted">Show exactly what the AI reads</summary><p style="white-space:pre-wrap;font-size:13px">${esc(P.text)}</p></details>
+    ${Object.keys(D.base_cvs || {}).length ? `<h3 style="margin-top:16px">📄 Your 3 master CVs</h3>
+      <p class="muted" style="margin-top:-4px">One-page, LaTeX-style PDFs built from the <code>resume:</code> section of your profile. The agents attach the right one when a job has no tailored CV yet.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(D.base_cvs).map(([k]) => `<button class="btn small" data-master="${esc(k)}">⬇ ${esc((((D.writing||{}).masters||{})[k]||{}).label || k)}</button>`).join("")}</div>` : ""}`;
+  $("#living").querySelectorAll("[data-master]").forEach(b => b.onclick = () => {
+    const A = D.applicant || {}, name = `${A.first_name||"CV"}_${A.last_name||""}`;
+    pdfDownload(`${name}_CV_${b.dataset.master}.pdf`, FLOUS_RESUME.cvPdf(D.base_cvs[b.dataset.master], A).b64);
+  });
 }
 function renderProfile(){
   renderLiving();

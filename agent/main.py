@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import dashboard, direct, enrich, gmail, llm, profile, reminders, screen, sources, tailor, telegram
+from . import dashboard, direct, enrich, gmail, llm, profile, reminders, resume, screen, sources, tailor, telegram
 from .match import find_cv, from_tunisia, load_cv, score_jobs, title_excluded, unpaid, written_in
 from .sources import Job, fetch_all
 
@@ -321,7 +321,7 @@ def run(dry: bool = False) -> int:
     if prof_text:
         cfg["profile"] = prof_text
         print(f"Profile version {ver} loaded")
-    cv_text = load_cv(find_cv(ROOT / "cv"))
+    cv_text = (resume.text() or load_cv(find_cv(ROOT / "cv")))
     print(f"CV loaded ({len(cv_text)} chars). AI writing: {'ON' if llm.available() else 'OFF (no free key set)'}")
     today = date.today().isoformat()
 

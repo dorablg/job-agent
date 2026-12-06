@@ -7,7 +7,8 @@ Press **Let agents apply** (in Swipe or Applications) and confirm. For each job,
 1. open the posting and click the site's own **Apply** button (up to 3 steps),
 2. find the job in your dashboard, or write a tailored ATS CV and cover letter if it has none yet,
 3. write tailored answers to every question from your real CV,
-4. fill the form and attach your CV and cover letter as PDFs,
+4. fill the form and attach your CV and cover letter as one-page, LaTeX-style PDFs (the tailored CV, or the right
+   master CV from your profile if the job has none; kits written here pass the same claim check as the dashboard),
 5. **submit**, but only on a standard form (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Teamtailor,
    Recruitee) where every required field is filled, the CV is attached, there's no CAPTCHA, and you're under
    25 automatic applications today. Otherwise the tab stays open, filled, for you to check and submit.

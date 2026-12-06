@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, opportunity, profile, search
+from . import enrich, opportunity, profile, resume, search
 
 ROOT = Path(__file__).resolve().parent.parent
 KEEP_RESULTS = 60
@@ -96,7 +96,7 @@ def main() -> None:
     searches = [entries[i] for i in order if i in entries] + [e for i, e in entries.items() if i not in order]
     dashboard.save_searches(searches)
     if dashboard.enabled():
-        out = dashboard.build(dashboard.load(), load_cv(find_cv(ROOT / "cv")), cfg, gmail.load_responses(), searches)
+        out = dashboard.build(dashboard.load(), (resume.text() or load_cv(find_cv(ROOT / "cv"))), cfg, gmail.load_responses(), searches)
         print(f"Dashboard rebuilt -> {out}")
     if news and telegram.configured():
         url = os.getenv("DASHBOARD_URL", "")

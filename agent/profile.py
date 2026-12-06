@@ -66,7 +66,7 @@ def version(p: dict) -> str:
 
 def pending(p: dict) -> list[dict]:
     """Facts waiting for her approval (never used on applications)."""
-    return [{"id": x.get("id", ""), "text": x.get("text", ""), "source": x.get("source", "")}
+    return [{"id": x.get("id", ""), "text": x.get("text", ""), "source": x.get("source", ""), "terms": x.get("terms") or []}
             for x in p.get("pending") or [] if isinstance(x, dict) and not x.get("confirmed")]
 
 

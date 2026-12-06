@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, opportunity, profile, search, secure, tailor
+from . import enrich, opportunity, profile, search, secure, tailor, writing
 from .sources import Job
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -187,6 +187,8 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
         "search_prompts": {"plan": search.PLAN_PROMPT, "extract": search.EXTRACT_PROMPT},
         "tavily_key": os.getenv("TAVILY_API_KEY", ""),
         "living_profile": profile.for_dashboard(),
+        # phase 4 writing engine: master CVs, letter strategies and the claim checker's rules
+        "writing": writing.for_dashboard(profile.pending(profile.load()), cfg.get("profile", "") or profile.for_ai()[0]),
         "applicant": applicant or {},
         "cv": cv_text[:12000],
         "profile": cfg.get("profile", ""),

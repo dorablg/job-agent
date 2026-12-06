@@ -21,6 +21,7 @@ OPPORTUNITY (category: {category}; type: {kind}) — {title} at {company} ({loca
 STUDENT RULE (very important): {student_rule}
 {kind_note}
 CV VERSION (very important): {cv_version}
+{writing_steps}
 
 Keywords from the posting already found in the CV: {matched}
 Keywords from the posting missing from the CV: {missing}
@@ -34,6 +35,7 @@ do not add it to the CV.
 
 Return ONLY a JSON object with these keys:
 "fit_summary": 2 sentences on why this is (or is not) a good fit,
+"stories_used": list of the achievement-bank ids the letter is built on (e.g. ["paypal-cases", "enova"]),
 "ats_score_estimate": integer 0-100 for how well the CV would pass an ATS for this posting after your edits,
 "keywords_to_add": list of missing keywords the candidate CAN truthfully add (with where to add them),
 "skill_gaps": list of keywords/skills the candidate lacks,
@@ -65,22 +67,42 @@ Return ONLY a JSON object with these keys:
 
 
 def generate(job: Job, cv_text: str, cfg: dict) -> dict | None:
+    """The apply kit, written from one of the 3 master CVs with the right letter strategy, then claim-checked:
+    if the check finds invented numbers or employers, placeholders, studies on a job application, unconfirmed facts
+    or generic phrases, the AI gets ONE retry with the exact list, and the better of the two is kept."""
+    from . import opportunity, profile, writing
     if not llm.available():
         return None
+    typ = opportunity.opp_type({"title": job.title, "kind": job.kind, "category": job.category, "description": job.description})
+    parts = writing.prompt_parts(job.category, typ, job.title)
+    student = is_student(job.category, cfg, job.kind, job.title)
     prompt = PROMPT.format(
-        student_rule=student_rule(job.category, cfg, job.kind, job.title), cv_version=cv_version(job.category),
-        kind_note=KIND_NOTES.get(job.kind, ""),
+        student_rule=STUDENT_YES if student else STUDENT_NO, cv_version=parts["cv_version"],
+        kind_note=parts["kind_note"], writing_steps=parts["writing_steps"],
         profile=cfg.get("profile", ""), cv=cv_text[:12000], kind=job.kind, category=job.category, title=job.title,
         company=job.company or "the selection committee", location=job.location or "n/a", mode=job.work_mode,
         desc=job.description[:9000], matched=", ".join(job.matched) or "none",
         missing=", ".join(job.missing) or "none",
     )
+    p = profile.load()
+    source = "\n".join([cfg.get("profile", ""), cv_text, job.title, job.company or "", job.description])
+    name = (p.get("identity") or {}).get("name", "")
+    terms = writing.pending_terms(profile.pending(p), cfg.get("profile", ""))
+
+    def checked(ai):
+        if not student:
+            ai = scrub_studies(ai)
+        return ai, writing.check(ai, source, name, student, terms)
     try:
-        ai = llm.ask_json(prompt)
-        if not is_student(job.category, cfg, job.kind, job.title) and mentions_studies(ai):  # one retry with a sharper reminder
-            ai = llm.ask_json(prompt + "\n\nREMINDER: your previous answer mentioned her current studies. Remove every "
-                              "mention of being a student, the polytechnic, or an engineering degree in progress.")
-        return scrub_studies(ai) if not is_student(job.category, cfg, job.kind, job.title) else ai
+        ai, issues = checked(llm.ask_json(prompt))
+        if issues:   # one retry with the exact problems; keep whichever has fewer errors
+            try:
+                ai2, issues2 = checked(llm.ask_json(prompt + writing.feedback(issues)))
+                if (writing.errors(issues2), len(issues2)) <= (writing.errors(issues), len(issues)):
+                    ai, issues = ai2, issues2
+            except llm.LLMUnavailable:
+                pass
+        return writing.stamp(ai, issues, parts["master"]) if isinstance(ai, dict) else ai
     except llm.LLMUnavailable as ex:
         print(f"    AI writing skipped: {ex}")
         return None

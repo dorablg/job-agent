@@ -99,7 +99,7 @@ def test_profile_only_uses_confirmed_items():
     t = profile.text(PROFILE)
     assert "BSc Computer Science" in t and "30% fewer errors" in t
     assert "Secret unconfirmed fact" not in t and "Made-up award" not in t and "Wave" not in t
-    assert profile.pending(PROFILE) == [{"id": "w", "text": "Wave Research Fellowship", "source": "ChatGPT"}]
+    assert profile.pending(PROFILE) == [{"id": "w", "text": "Wave Research Fellowship", "source": "ChatGPT", "terms": []}]
 
 
 def test_profile_version_changes_only_with_usable_content():

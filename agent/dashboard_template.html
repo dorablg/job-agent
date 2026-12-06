@@ -977,7 +977,7 @@ function renderDrawer(){
   $("#drawer").querySelectorAll("[data-a]").forEach(b => b.onclick = () => action(r, b.dataset.a, b));
   $("#drawer").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy));
   if(dtab === "cv") bindCV(r);
-  const lt = $("#letter"); if(lt) lt.oninput = () => setField(r.id, "letter", lt.value);
+  const lt = $("#letter"); if(lt) lt.oninput = () => { setField(r.id, "letter", lt.value); clearTimeout(lt._t); lt._t = setTimeout(() => { const k = $("#kitcheck"); if(k) k.innerHTML = checkHTML(r); }, 400); };
   const nt = $("#note"); if(nt) nt.oninput = () => setField(r.id, "note", nt.value);
 }
 function genHint(r){ return D.gemini_key ? `<div class="sec" style="text-align:center"><p class="muted">The tailored CV, cover letter, requirements check and answers aren't generated for this one yet.</p><button class="btn primary" data-a="gen">✨ Generate apply kit (≈30 s)</button></div>` : ""; }
@@ -1023,12 +1023,90 @@ function evidenceHTML(r){
     ${fund.map(([k, v]) => `<div class="req"><span>${(FS[v.status]||"—")[0] === "—" ? "•" : FS[v.status].split(" ")[0]}</span><div><b>${esc(k[0].toUpperCase() + k.slice(1))}</b>: ${esc((FS[v.status]||v.status).replace(/^\S+ /, ""))}${v.quote ? `<small>“${esc(v.quote)}”</small>` : ""}</div></div>`).join("")}
     ${r.fees ? `<div class="req"><span>⛔</span><div><b>Fee</b><small>“${esc(r.fees)}”</small></div></div>` : ""}</div>`;
 }
+/* ---------- Writing engine (phase 4): 3 master CVs, a letter strategy per kind, and the claim checker ----------
+   Same rules as agent/writing.py. Every kit is checked before it counts as ready: numbers, employers and your name
+   must come from your profile, CV or the posting; no placeholders, no studies on job applications, no unconfirmed
+   facts, no "thrilled to apply" phrases. */
+const W_RESEARCH = /\b(research|safety|alignment|fellow(ship)?|phd|lab|scholar|summer school)\b/i;
+const W_AI = /\b(ai|ml|machine learning|data|software|engineer(ing)?|developer|python|llm|nlp|computer vision)\b/i;
+const W_OPS = /\b(fintech|payments?|kyc|aml|disputes?|operations|support|customer|onboarding|compliance|risk)\b/i;
+const W_AI_CATS = ["🤖", "📊", "💻", "🔬", "🎓"];
+function masterFor(r){
+  const typ = typeOf(r), title = r.title || "";
+  if(["fellowship","scholarship","conference"].includes(typ) || (typ !== "job" && W_RESEARCH.test(title))) return "research";
+  if(W_OPS.test(title) && !/\b(ml|ai|machine learning|data scientist|engineer)\b/i.test(title)) return "ops";
+  if(W_AI_CATS.some(c => String(r.category || "").startsWith(c)) || W_AI.test(title)) return "ai";
+  return "ops";
+}
+function strategyFor(r, master){
+  const typ = typeOf(r);
+  if(typ === "scholarship") return /master|msc|m\.sc|degree|graduate/i.test(r.title || "") ? "masters" : "fellowship";
+  if(["fellowship","conference","mobility"].includes(typ)) return typ;
+  return master === "ops" ? "fintech" : "job";
+}
+const wNorm = s => String(s || "").toLowerCase().replace(/[^\p{L}\p{N}_%.,]+/gu, " ").replace(/\s+/g, " ").trim();
+const wNums = s => new Set((wNorm(s).match(/(?<![\w.])\d+(?:[.,]\d+)*%?/g) || []).map(n => n.replace(/[.,]$/, "").replaceAll(",", "")));
+function kitTexts(ai, letter, cv){
+  const out = {};
+  if(letter) out["Cover letter"] = letter;
+  if(ai.tailored_summary) out["Summary"] = String(ai.tailored_summary);
+  (Array.isArray(ai.screening_answers) ? ai.screening_answers : []).forEach((a, i) => { if(a && a.answer) out[`Answer ${i + 1}`] = String(a.answer); });
+  if(cv){
+    out["CV summary"] = `${cv.summary || ""} ${cv.headline || ""}`;
+    (cv.experience || []).forEach(e => { if(e && typeof e === "object") out[`CV · ${e.company || ""}`] = list(e.bullets).join(" ") + " " + (e.dates || ""); });
+    (cv.projects || []).forEach(p => { if(p && typeof p === "object") out[`CV · ${p.name || ""}`] = list(p.bullets).join(" "); });
+  }
+  return out;
+}
+function kitCheck(r, ai, letter, cv, studentOk){
+  const A = D.applicant || {}, Wr = D.writing || {};
+  const name = (A.first_name ? `${A.first_name} ${A.last_name || ""}`.trim() : "") || ((D.living_profile || {}).text || "").split(",")[0] || "";
+  const src = [D.profile, D.cv, r.title, r.company, r.description].join("\n"), srcN = wNorm(src), nums = wNums(src);
+  const ph = new RegExp(Wr.placeholder || String.raw`\[[^\]\n]{2,40}\]`, "gi"), study = new RegExp(Wr.study || "polytech", "i");
+  const issues = [], add = (level, where, what, why) => issues.push({level, where, what, why});
+  for(const [where, t] of Object.entries(kitTexts(ai, letter, cv))){
+    const low = t.toLowerCase();
+    for(const n of wNums(t)) if(n && !nums.has(n) && !/^20[2-3]\d$/.test(n) && !["0","1","2"].includes(n)) add("error", where, n, "number not in your profile, CV or the posting");
+    for(const m of t.matchAll(ph)) add("error", where, m[0], "placeholder left in the text");
+    for(const b of Wr.banned || []) if(low.includes(b)) add("warn", where, b, "generic phrase: say something specific instead");
+    if(!studentOk && study.test(t)) add("error", where, t.match(study)[0], "job application: don't mention studies in progress");
+    for(const [pid, terms] of Object.entries(Wr.pending_terms || {})) for(const term of terms)
+      if(new RegExp(String.raw`\b` + term.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`) + String.raw`\b`).test(t)) add("error", where, term, `unconfirmed fact (${pid}): confirm it on the Profile page first`);
+  }
+  for(const e of (cv && cv.experience) || []){
+    const company = e && typeof e === "object" ? String(e.company || "").split("(")[0].trim() : "";
+    if(company && !srcN.includes(wNorm(company)) && !srcN.split(" ").includes(wNorm(company.split(" ")[0]))) add("error", "CV", company, "employer not in your profile or CV");
+  }
+  if(name){
+    if(cv && cv.name && wNorm(cv.name) !== wNorm(name)) add("error", "CV", cv.name, `name should be ${name}`);
+    if(letter && letter.trim() && !letter.toLowerCase().includes(name.split(" ")[0].toLowerCase())) add("warn", "Cover letter", "signature", `not signed ${name}`);
+  }
+  const seen = new Set();
+  return issues.filter(i => { const k = i.where + "|" + i.what.toLowerCase() + "|" + i.why; if(seen.has(k)) return false; seen.add(k); return true; });
+}
+const kitErrors = issues => issues.filter(i => i.level === "error").length;
+function kitFeedback(issues){
+  return "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (remove anything not supported by the profile or CV, never replace it with something else invented):\n"
+    + issues.slice(0, 20).map(i => `- ${i.where}: "${i.what}" (${i.why})`).join("\n");
+}
+function studentOkFor(r, studentRule){ return studentRule !== D.student_no; }
+/* the live check under the letter: re-runs on every edit, so a fixed letter turns green straight away */
+function checkHTML(r){
+  if(!r.ai) return "";
+  const t = track[r.id] || {}, letter = t.letter ?? r.ai.cover_letter ?? "";
+  const issues = kitCheck(r, r.ai, letter, cvOf(r), r.ai.student_ok !== false), err = kitErrors(issues);
+  const M = ((D.writing || {}).masters || {})[r.ai.master];
+  return `<div class="sec" style="border-color:${err ? "#ef4444" : issues.length ? "#f59e0b" : "#22c55e"}">
+    <h3 style="margin:0 0 6px">${err ? `⛔ Final check: ${err} thing${err > 1 ? "s" : ""} to fix before sending` : issues.length ? "🟡 Final check: ready, with a few things to look at" : "✅ Final check: ready to send"}</h3>
+    <p class="muted" style="font-size:12.5px;margin:0 0 6px">Every number, employer and name is checked against your profile, your CV and the posting. ${M ? `Written from your <b>${esc(M.label)}</b> CV` : ""}${list(r.ai.stories_used).length ? ` · stories: ${esc(list(r.ai.stories_used).join(", "))}` : ""}.</p>
+    ${issues.map(i => `<div class="req"><span>${i.level === "error" ? "⛔" : "🟡"}</span><div><b>${esc(i.where)}</b>: “${esc(i.what)}”<small>${esc(i.why)}</small></div></div>`).join("")}</div>`;
+}
 function tabKit(r){
   const ai = r.ai || {}, t = track[r.id] || {};
   const letter = t.letter ?? ai.cover_letter ?? "";
   const qa = Array.isArray(ai.screening_answers) ? ai.screening_answers : [];
   const stale = ai.profile_v && (D.living_profile||{}).version && ai.profile_v !== D.living_profile.version;
-  return `${!r.ai?genHint(r):""}${stale?`<div class="sec" style="border-color:#f59e0b"><b>🔄 Written from an older version of your profile.</b> <span class="muted">Regenerate the kit to use your latest facts.</span></div>`:""}<div class="sec"><div class="steps">
+  return `${!r.ai?genHint(r):""}${stale?`<div class="sec" style="border-color:#f59e0b"><b>🔄 Written from an older version of your profile.</b> <span class="muted">Regenerate the kit to use your latest facts.</span></div>`:""}<div id="kitcheck">${checkHTML(r)}</div><div class="sec"><div class="steps">
     <div class="step"><div><h4>Download your ATS CV for this job</h4>
       ${ai.ats_cv?`<button class="btn small" data-a="pdf">⬇ PDF (best for ATS)</button> <button class="btn small" data-a="word">⬇ Word</button> <button class="btn small ghost" data-a="tabcv">Preview</button>`:`<span class="muted">Generate the apply kit first.</span>`}</div></div>
     <div class="step"><div><h4>Check the cover letter <span class="muted" style="font-weight:400">(edits are saved)</span></h4>
@@ -1266,26 +1344,43 @@ function queueBar(){
 async function generate(r, btn){
   const old = btn.textContent; btn.disabled = true; btn.textContent = "✨ Writing… (≈30 s)";
   const studentRule = ["internship","fellowship","event"].includes(r.kind) ? (D.student_yes || "") : ((D.student_rules||{})[r.category] || D.student_no || "");
-  const prompt = D.prompt.replace("{student_rule}", studentRule).replace("{kind_note}", (D.kind_notes||{})[r.kind] || "").replace("{profile}", D.profile).replace("{cv}", D.cv).replace("{kind}", r.kind).replace("{category}", r.category)
+  const Wr = D.writing || {}, master = masterFor(r), M = (Wr.masters || {})[master];
+  const strategy = Wr.strategies ? "LETTER STRATEGY: " + Wr.strategies[strategyFor(r, master)] : (D.kind_notes||{})[r.kind] || "";
+  const prompt = D.prompt.replace("{student_rule}", studentRule).replace("{kind_note}", strategy)
+    .replace("{cv_version}", M ? M.text : "").replace("{writing_steps}", Wr.steps || "").replace("{profile}", D.profile).replace("{cv}", D.cv).replace("{kind}", r.kind).replace("{category}", r.category)
     .replace("{title}", r.title).replaceAll("{company}", r.company || "the selection committee").replace("{location}", r.location||"n/a")
     .replace("{mode}", r.mode).replace("{desc}", (r.description||"").slice(0,9000))
     .replace("{matched}", (r.matched||[]).join(", ")||"none").replace("{missing}", (r.missing||[]).join(", ")||"none");
   let err = "";
-  for(const m of MODELS){
-    try{
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST",
-        headers:{"Content-Type":"application/json","x-goog-api-key":D.gemini_key},
-        body: JSON.stringify({contents:[{parts:[{text:prompt}]}], generationConfig:{temperature:.6, responseMimeType:"application/json"}})});
-      if(!res.ok){ err = `${m}: HTTP ${res.status}`; if([400,404,429,500,503].includes(res.status)) continue; break; }
-      const j = await res.json();
-      r.ai = JSON.parse(j.candidates[0].content.parts.map(p => p.text||"").join("").replace(/^```(json)?|```$/gm,"").trim());
-      if(studentRule === D.student_no && r.ai.ats_cv && Array.isArray(r.ai.ats_cv.education))  // jobs: never show studies in progress
-        r.ai.ats_cv.education = r.ai.ats_cv.education.filter(e => !/polytech|engineering degree|in progress|ongoing|expected/i.test(JSON.stringify(e)));
-      if(r.ai.deadline && !r.deadline) r.deadline = r.ai.deadline.slice(0,10);
-      const cache = store("aiCache2") || {}; cache[r.id] = r.ai; store("aiCache2", cache);
-      if(track[r.id]) { delete track[r.id].letter; delete track[r.id].cv; delete track[r.id].kwOk; store("track", track); }
-      dtab = "kit"; renderDrawer(); toast("Apply kit ready ✔"); return;
-    }catch(e){ err = String(e); }
+  const studentOk = studentOkFor(r, studentRule);
+  const write = async extra => {
+    for(const m of MODELS){
+      try{
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST",
+          headers:{"Content-Type":"application/json","x-goog-api-key":D.gemini_key},
+          body: JSON.stringify({contents:[{parts:[{text:prompt + extra}]}], generationConfig:{temperature:.6, responseMimeType:"application/json"}})});
+        if(!res.ok){ err = `${m}: HTTP ${res.status}`; if([400,404,429,500,503].includes(res.status)) continue; return null; }
+        const j = await res.json();
+        const ai = JSON.parse(j.candidates[0].content.parts.map(p => p.text||"").join("").replace(/^```(json)?|```$/gm,"").trim());
+        if(!studentOk && ai.ats_cv && Array.isArray(ai.ats_cv.education))  // jobs: never show studies in progress
+          ai.ats_cv.education = ai.ats_cv.education.filter(e => !/polytech|engineering degree|in progress|ongoing|expected/i.test(JSON.stringify(e)));
+        return [ai, kitCheck(r, ai, ai.cover_letter || "", ai.ats_cv || null, studentOk)];
+      }catch(e){ err = String(e); }
+    }
+    return null;
+  };
+  let got = await write("");
+  if(got && got[1].length){   // the claim check found something: one retry with the exact list, keep the better one
+    btn.textContent = "✨ Checking every claim…";
+    const again = await write(kitFeedback(got[1]));
+    if(again && (kitErrors(again[1]) < kitErrors(got[1]) || (kitErrors(again[1]) === kitErrors(got[1]) && again[1].length <= got[1].length))) got = again;
+  }
+  if(got){
+    r.ai = Object.assign(got[0], {checks: got[1], master, student_ok: studentOk, ready: !kitErrors(got[1]), profile_v: (D.living_profile || {}).version || ""});
+    if(r.ai.deadline && !r.deadline) r.deadline = r.ai.deadline.slice(0,10);
+    const cache = store("aiCache2") || {}; cache[r.id] = r.ai; store("aiCache2", cache);
+    if(track[r.id]) { delete track[r.id].letter; delete track[r.id].cv; delete track[r.id].kwOk; store("track", track); }
+    dtab = "kit"; renderDrawer(); toast(r.ai.ready ? "Apply kit ready ✔ (every claim checked)" : "Apply kit written: see the Final check"); return;
   }
   btn.disabled = false; btn.textContent = old; toast("AI busy (" + err + "). Try again in a minute.");
 }

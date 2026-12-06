@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, secure, tailor
+from . import enrich, opportunity, profile, secure, tailor
 from .sources import Job
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +38,7 @@ def load() -> dict[str, dict]:
     rows = json.loads(secure.decrypt(json.loads(STORE.read_text(encoding="utf-8")), secure.password()))
     for r in rows.values():
         r["category"] = RENAMED.get(r.get("category", ""), r.get("category", ""))
+        r["type"] = opportunity.opp_type(r)   # v2: every listing has a type (job, fellowship, scholarship, ...)
     return rows
 
 
@@ -69,6 +70,7 @@ def record(j: Job, ai: dict | None) -> dict:
                                           "tailored_headline", "tailored_summary", "tailored_skills",
                                           "tailored_bullets", "boost_tips", "cover_letter", "key_requirements",
                                           "deadline", "salary_or_funding", "screening_answers", "ats_cv")}
+        r["ai"]["profile_v"] = profile.current_version()   # which profile version this kit was written from
     else:
         r["tips"] = tailor.basic_tips(j)
     return r
@@ -117,11 +119,14 @@ def with_csp(html: str) -> str:
 def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None) -> Path:
     applicant_file = ROOT / "cv" / "applicant.yaml"
     applicant = yaml.safe_load(applicant_file.read_text(encoding="utf-8")) if applicant_file.exists() else {}
+    today = datetime.now(UTC).date().isoformat()
     payload = {
         "generated": datetime.now(UTC).isoformat(),
-        "listings": _unique([enrich.apply(dict(r)) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]),
+        "listings": _unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]),
         "responses": responses or [],
         "categories": [c["name"] for c in cfg.get("categories", [])],
+        "types": opportunity.TYPES,
+        "living_profile": profile.for_dashboard(),
         "applicant": applicant or {},
         "cv": cv_text[:12000],
         "profile": cfg.get("profile", ""),

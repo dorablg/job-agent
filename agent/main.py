@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import dashboard, direct, enrich, gmail, llm, reminders, screen, sources, tailor, telegram
+from . import dashboard, direct, enrich, gmail, llm, profile, reminders, screen, sources, tailor, telegram
 from .match import find_cv, from_tunisia, load_cv, score_jobs, title_excluded, unpaid, written_in
 from .sources import Job, fetch_all
 
@@ -316,8 +316,11 @@ def thin(listings: dict, cfg: dict) -> int:
 def run(dry: bool = False) -> int:
     load_env()
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-    if (ROOT / "cv" / "profile.txt").exists():  # private profile, kept encrypted in cv.enc
-        cfg["profile"] = (ROOT / "cv" / "profile.txt").read_text(encoding="utf-8")
+    # living profile (cv/profile.yaml, kept encrypted in cv.enc): only confirmed facts reach the AI
+    prof_text, ver = profile.for_ai()
+    if prof_text:
+        cfg["profile"] = prof_text
+        print(f"Profile version {ver} loaded")
     cv_text = load_cv(find_cv(ROOT / "cv"))
     print(f"CV loaded ({len(cv_text)} chars). AI writing: {'ON' if llm.available() else 'OFF (no free key set)'}")
     today = date.today().isoformat()

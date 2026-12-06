@@ -21,7 +21,7 @@ assert.ok(/startxref\n(\d+)\n/.test(pdf) && pdf.slice(+pdf.match(/startxref\n(\d
 fs.writeFileSync(outFile, Buffer.from(out.b64, "base64"));
 
 // a long CV still renders (several pages, never cut)
-const long = { ...cv, experience: Array(12).fill(cv.experience[0]) };
+const long = { ...cv, experience: Array.from({ length: 12 }, (_, i) => ({ ...cv.experience[0], company: `Company ${i}` })) };
 assert.ok(R.cvPdf(long, applicant).pages >= 2);
 // accents and odd characters never break the file
 assert.deepStrictEqual(Array.from(R.codes("é – ’ → €")), [233, 32, 150, 32, 146, 32, 45, 62, 32, 69, 85, 82]);
@@ -32,6 +32,17 @@ assert.strictEqual(F.cvFor(D, { title: "KYC Operations Analyst", type: "job" }).
 assert.strictEqual(F.cvFor(D, { title: "Junior ML Engineer", type: "job" }).name, "AI");
 assert.strictEqual(F.cvFor(D, { title: "AI Safety Fellowship", type: "fellowship" }).name, "RES");
 assert.strictEqual(F.cvFor(D, { title: "x", ai: { ats_cv: { name: "Tailored" } } }).name, "Tailored");
+const DV = { ...D, living_profile: { version: "v2" } };   // kits from an older profile are never attached
+assert.strictEqual(F.cvFor(DV, { title: "KYC Operations Analyst", ai: { ats_cv: { name: "Old" }, profile_v: "v1" } }).name, "OPS");
+assert.strictEqual(F.cvFor(DV, { title: "x", ai: { ats_cv: { name: "New" }, profile_v: "v2" } }).name, "New");
 const letter = R.letterPdf("Dear team,\n\nI resolve PayPal Europe cases.\n\nDorra", applicant);
 assert.strictEqual(letter.pages, 1);
+// the autofill sees her exact history; studies in progress only where the student rule allows them
+const H = { applicant, student_no: "JOB", student_yes: "She IS a student", history: { work: [{ title: "Fellow", start: "2026-11", current: true }],
+  education: [{ school: "Polytechnique", in_progress: true }, { school: "ISIMa", in_progress: false }] } };
+const page = { title: "Data Analyst", text: "Apply", host: "x.com", url: "https://x.com" };
+const job = F.buildPrompt(H, { title: "Data Analyst", kind: "job", category: "" }, page, []);
+assert.ok(job.includes('"school":"ISIMa"') && !job.includes("Polytechnique") && job.includes('"start":"2026-11"'));
+const intern = F.buildPrompt(H, { title: "AI Intern", kind: "internship", category: "" }, { ...page, title: "AI Intern" }, []);
+assert.ok(intern.includes("Polytechnique"));
 console.log("resume.js OK");

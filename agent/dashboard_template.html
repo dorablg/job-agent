@@ -175,6 +175,10 @@ body[data-view="pipeline"] .kpis{display:none}
 .agentbar .btn.primary{margin-left:auto}
 .agentlog{width:100%;max-height:180px;overflow:auto;font-size:12.5px;display:grid;gap:4px;margin-top:4px}
 .agentlog div{padding:6px 9px;border-radius:9px;background:var(--panel)}
+.agentwait{width:100%;display:grid;gap:6px;margin-top:6px;font-size:13px}
+.agentwait .aw{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 10px;border-radius:10px;background:var(--panel)}
+.agentwait .aw label{margin-left:auto;display:inline-flex;gap:6px;align-items:center;cursor:pointer;font-weight:600;white-space:nowrap}
+.agentwait summary{cursor:pointer}
 .agentlog .ok{border-left:3px solid #16a34a}.agentlog .wait{border-left:3px solid #d97706}.agentlog .run{border-left:3px solid var(--accent)}
 /* ---------- applications database ---------- */
 .pipebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -1131,10 +1135,11 @@ function cvHTML(c){
   const row = (l, r, it) => `<div class="row${it?" it":""}" style="tab-stops:right 7.2in"><span>${l}</span>${T}<span>${r||""}</span></div>`;
   const ul = v => list(v).length ? `<ul>${list(v).map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : "";
   const contact = [A.email && `<a href="mailto:${esc(A.email)}">${esc(A.email)}</a>`, A.phone && esc(A.phone), A.location && esc(A.location),
-    ...[A.linkedin, A.github].filter(Boolean).map(u => `<a href="${esc(safeUrl(/^https?:/.test(u) ? u : "https://" + u) || "#")}">${esc(String(u).replace(/^https?:\/\/(www\.)?/, ""))}</a>`)].filter(Boolean);
+    ...[A.portfolio, A.linkedin, A.github].filter(Boolean).map(u => `<a href="${esc(safeUrl(/^https?:/.test(u) ? u : "https://" + u) || "#")}">${esc(String(u).replace(/^https?:\/\/(www\.)?/, ""))}</a>`)].filter(Boolean);
   const S = {
     summary: () => c.summary ? `<h2>Summary</h2><p>${esc(c.summary)}</p>` : "",
-    experience: () => (c.experience||[]).length ? `<h2>Experience</h2>` + c.experience.map(e => typeof e !== "object" ? `<p>${esc(e)}</p>` :
+    experience: () => (c.experience||[]).length ? `<h2>Experience</h2>` + c.experience.map((e, i, all) => typeof e !== "object" ? `<p>${esc(e)}</p>` :
+      e.company && all[i-1] && all[i-1].company === e.company ? `<div>${row(`<i>${esc(e.title||"")}</i>`, esc(e.dates))}${ul(e.bullets)}</div>` :
       `<div class="ent">${row(`<b>${esc(e.company || e.title || "")}</b>`, esc(e.dates))}${e.company && e.title || e.location ? row(esc(e.company ? e.title || "" : ""), esc(e.location), 1) : ""}${ul(e.bullets)}</div>`).join("") : "",
     projects: () => (c.projects||[]).length ? `<h2>Projects</h2>` + c.projects.map(p => typeof p !== "object" ? `<p>${esc(p)}</p>` :
       `<div class="ent">${row(`<b>${esc(p.name||"")}</b>${p.tech ? ` | <i>${esc(list(p.tech).join(", "))}</i>` : ""}`, esc(p.dates))}${p.role ? row(esc(p.role), "", 1) : ""}${ul(p.bullets)}</div>`).join("") : "",
@@ -1486,9 +1491,39 @@ const agentsAvailable = () => document.documentElement.dataset.flousExt === "2";
 // link_how: set when a RemJobs (paywalled) link was replaced by the employer's own page
 const LINK_LABEL = {direct: "↗ Open on employer's site", careers: "🏢 Employer careers page", search: "🔎 Find the posting (Google)"};
 function agentQueue(){ return L().filter(r => st(r.id) === "queued" && safeUrl(r.url) && !["careers","search"].includes(r.link_how)); }
+/* jobs the agents filled but did not send: they stay open in a tab for you, until you tick "I applied" */
+function agentWaiting(){ return L().filter(r => st(r.id) === "saved" && (track[r.id] || {}).agent && !/submitted/i.test(track[r.id].agent)); }
+function appliedTick(r, label){ return `<label title="Mark it Applied"><input type="checkbox" data-applied="${esc(r.id)}"> ${label}</label>`; }
+function agentWaitHTML(q){
+  const w = agentWaiting();
+  const row = (r, note, label) => `<div class="aw"><span><b>${esc(r.title)}</b>${r.company ? ` · ${esc(r.company)}` : ""}${note ? `<br><span class="muted" style="font-size:12px">${esc(note)}</span>` : ""}</span>
+    ${safeUrl(r.url) ? `<a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener" class="muted" style="font-size:12px">↗ open</a>` : ""}${appliedTick(r, label)}</div>`;
+  return (w.length ? `<div class="agentwait"><b>✋ Filled by the agents, waiting for you to submit (${w.length})</b>
+      ${w.slice(0, 20).map(r => row(r, track[r.id].agent, "I applied")).join("")}</div>` : "")
+    + (q.length ? `<details class="agentwait"><summary class="muted">Already applied to one of the ${q.length} queued job${q.length > 1 ? "s" : ""}? Tick it so the agents skip it</summary>
+      ${q.map(r => row(r, "", "Already applied")).join("")}</details>` : "");
+}
+function markAppliedById(id, by, note){
+  if(RANK[st(id)] < RANK.applied) setStatus(id, "applied", by);
+  setField(id, "agent", note);
+}
+/* "I submitted this application", ticked in the Flous panel on the form page (the extension keeps it until we record it) */
+function applyMarks(marks){
+  if(!Array.isArray(marks) || !marks.length) return;
+  const done = [], names = [];
+  for(const m of marks){
+    const u = String(m.url || "").split("#")[0];
+    const r = (m.id && L().find(x => x.id === m.id)) || (u && L().find(x => x.url && (u.startsWith(x.url) || x.url.startsWith(u.split("?")[0]))));
+    if(r){ markAppliedById(r.id, "You, on the form", "You submitted it ✔"); names.push(r.title); }
+    done.push(String(m.at));
+  }
+  window.postMessage({ flous: "clearApplied", ats: done }, location.origin);
+  if(names.length) toast(`📨 Marked as applied: ${names.slice(0, 2).join(", ")}${names.length > 2 ? ` +${names.length - 2}` : ""}`);
+  renderAll();
+}
 function agentBarHTML(){
   const q = agentQueue(), ext = document.documentElement.dataset.flousExt;
-  if(!q.length && !agentRun) return "";
+  if(!q.length && !agentRun && !agentWaiting().length) return "";
   const log = agentRun ? `<div class="agentlog">${agentRun.log.slice(-30).reverse().map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join("")}</div>` : "";
   const btn = agentRun ? `<button class="btn small" data-agent-stop>■ Stop after this one</button>`
     : ext === "2" ? `<button class="btn primary" data-agent-go>🤖 Let agents apply (${q.length})</button>`
@@ -1497,11 +1532,18 @@ function agentBarHTML(){
   const head = agentRun ? `🤖 <b>Agents working… ${agentRun.done}/${agentRun.total}</b>` : `🤖 <b>${q.length}</b>&nbsp;job${q.length>1?"s":""} in the agent queue`;
   const warn = agentProblem ? `<div class="agentlog"><div class="wait">⚠️ ${esc(agentProblem)}</div></div>`
     : extHealth && extHealth.ok && !extHealth.ready ? `<div class="agentlog"><div class="wait">⚠️ The extension needs your password once: right-click the Flous icon → Options → enter it → Save &amp; test.</div></div>` : "";
-  return `<div class="agentbar">${head}${btn}${warn}${log}</div>`;
+  const waitList = agentRun ? "" : agentWaitHTML(q);
+  return `<div class="agentbar">${q.length || agentRun ? head + btn : `✋ <b>Agents: waiting for you</b>`}${warn}${log}${waitList}</div>`;
 }
 function wireAgentBar(root){
   const go = root.querySelector("[data-agent-go]"); if(go) go.onclick = startAgents;
   const stop = root.querySelector("[data-agent-stop]"); if(stop) stop.onclick = () => { window.postMessage({ flous: "stopBatch" }, location.origin); toast("Agents will stop after the current job"); };
+  root.querySelectorAll("[data-applied]").forEach(c => c.onchange = () => {
+    if(!c.checked) return;
+    const r = L().find(x => x.id === c.dataset.applied); if(!r) return;
+    markAppliedById(r.id, "You", "You submitted it ✔");
+    toast(`📨 Marked as applied: ${r.title}`); renderAll();
+  });
 }
 function startAgents(){
   agentProblem = "";
@@ -1523,7 +1565,8 @@ window.addEventListener("message", e => {
   if(e.source !== window || e.origin !== location.origin || !e.data || !D) return;
   const m = e.data;
   if(m.flous === "batchStarted" && !m.ok){ agentRun = null; agentProblem = m.error || "Agents could not start"; toast("⚠️ " + agentProblem); renderAll(); }
-  if(m.flous === "pong"){ extHealth = m; renderAll(); }
+  if(m.flous === "pong"){ extHealth = m; applyMarks(m.marks); renderAll(); }
+  if(m.flous === "markApplied"){ applyMarks(m.marks); return; }
   if(m.flous !== "batchResult" || !agentRun) return;
   if(m.done){
     agentRun.log.push({ cls: "ok", text: `Done: ${m.submitted} submitted, ${m.ready} filled and waiting for you, ${m.open} opened.` });
@@ -2064,7 +2107,7 @@ function renderLiving(){
 function renderProfile(){
   renderLiving();
   const A = D.applicant || {};
-  const labels = {first_name:"First name",last_name:"Last name",email:"Email",phone:"Phone",linkedin:"LinkedIn",github:"GitHub / portfolio",city:"City",country:"Country",location:"Location",current_title:"Current title",education:"Education",languages:"Languages",work_authorization:"Work authorization",notice_period:"Notice period"};
+  const labels = {first_name:"First name",last_name:"Last name",email:"Email",phone:"Phone",linkedin:"LinkedIn",portfolio:"Portfolio",github:"GitHub",city:"City",country:"Country",location:"Location",current_title:"Current title",education:"Education",languages:"Languages",work_authorization:"Work authorization",notice_period:"Notice period"};
   $("#profile").innerHTML = `<h3>Your details (copy &amp; paste)</h3>` + Object.entries(A).map(([k,v]) =>
     `<div class="prow"><span>${esc(labels[k]||k)}</span><div style="overflow-wrap:anywhere">${esc(v)}</div><button class="btn small" data-copy="${esc(v)}">Copy</button></div>`).join("");
   $("#profile").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy));
@@ -2082,7 +2125,7 @@ function renderProfile(){
     toast("Imported ✔"); renderAll(); }catch(x){ toast("Not a valid file"); } };
 }
 function bookmarklet(A){
-  const P = {fn:A.first_name||"", ln:A.last_name||"", em:A.email||"", ph:A.phone||"", li:A.linkedin||"", gh:A.github||"", city:A.city||"", country:A.country||"", loc:A.location||""};
+  const P = {fn:A.first_name||"", ln:A.last_name||"", em:A.email||"", ph:A.phone||"", li:A.linkedin||"", gh:A.portfolio||A.github||"", city:A.city||"", country:A.country||"", loc:A.location||""};
   const code = `(async()=>{const P=${JSON.stringify(P)};
 const R=[[/first.?name|given.?name|prenom|prénom|vorname/i,P.fn],[/last.?name|family.?name|surname|nom de famille|nachname/i,P.ln],
 [/full.?name|^name$|your.?name|candidate.?name|^nom$/i,P.fn+' '+P.ln],[/e.?mail/i,P.em],[/phone|mobile|t[eé]l[eé]phone|tel\\b/i,P.ph],

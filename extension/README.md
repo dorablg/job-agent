@@ -14,6 +14,13 @@ Press **Let agents apply** (in Swipe or Applications) and confirm. For each job,
    25 automatic applications today. Otherwise the tab stays open, filled, for you to check and submit.
 
 You see live progress on the dashboard, and the statuses update by themselves.
+Jobs the agents filled but could not send are listed under **✋ Waiting for you to submit**. After you submit one,
+tick **I applied** there, or tick **I submitted this application** in the Flous panel on the form itself: the job
+moves to Applied on your dashboard. Already applied to a queued job? Tick **Already applied** so the agents skip it.
+
+Forms' experience and education sections are filled from your exact history (one entry per role, exact dates,
+nothing marked current that has ended), taken from the `resume:` section of your profile. Studies in progress
+appear only where the student rule allows them. Apply kits written from an older profile are never attached.
 
 **2. One page.** On any application form, click the extension icon (or press **Alt+Shift+F**): it fills that
 page and highlights what it filled (green) and what needs you (orange). You click Submit.

@@ -8,6 +8,8 @@ facts instead of text scraped from an old PDF.
 """
 from __future__ import annotations
 
+import re
+
 from . import profile
 
 ORDER = {   # section order for each master CV
@@ -26,11 +28,57 @@ def data(p: dict | None = None) -> dict:
 def contact(applicant: dict) -> str:
     a = applicant or {}
     return " | ".join(str(x) for x in (a.get("email"), a.get("phone"), a.get("location"),
-                                       a.get("linkedin"), a.get("github")) if x)
+                                       a.get("portfolio"), a.get("linkedin"), a.get("github")) if x)
 
 
-def _clean(entries: list | None, keys: tuple[str, ...]) -> list[dict]:
-    return [{k: e.get(k) for k in keys if e.get(k)} for e in entries or [] if isinstance(e, dict)]
+def _clean(entries: list | None, keys: tuple[str, ...], master: str = "") -> list[dict]:
+    """Entries for one master CV: `only: [...]` limits an entry to some CVs; `student: true` (studies in progress)
+    appears only on the research CV, which is the one used for fellowships, scholarships and conferences."""
+    out = []
+    for e in entries or []:
+        if not isinstance(e, dict) or (master and e.get("only") and master not in e["only"]):
+            continue
+        if master and e.get("student") and master != "research":
+            continue
+        out.append({k: e.get(k) for k in keys if e.get(k)})
+    return out
+
+
+MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+
+
+def _when(part: str) -> str:
+    """'Sep 2025' -> '2025-09', '2022' -> '2022', anything else -> ''."""
+    part = part.strip()
+    m = re.match(r"([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$", part)
+    if m and m.group(1).lower() in MONTHS:
+        return f"{m.group(2)}-{MONTHS[m.group(1).lower()]:02d}"
+    return part if re.fullmatch(r"\d{4}", part) else ""
+
+
+def span(dates: str) -> dict:
+    """'Feb 2026 – Sep 2026' -> {'start': '2026-02', 'end': '2026-09', 'current': False}; 'Present' -> current."""
+    a, _, b = re.sub(r"\s*[–—]\s*|\s+-\s+", "|", str(dates or "").strip()).partition("|")
+    current = bool(re.match(r"present|now|ongoing", b.strip(), re.I))
+    return {"start": _when(a), "end": "" if current else _when(b), "current": current}
+
+
+def history(p: dict | None = None) -> dict:
+    """Her exact work and education history for application forms (one entry per role, newest first)."""
+    r = data(p)
+    if not r:
+        return {}
+    work = [{"title": e.get("title", ""), "company": e.get("company", ""), "location": e.get("location", ""),
+             "dates": e.get("dates", ""), **span(e.get("dates", "")), "summary": " ".join(e.get("bullets") or [])}
+            for e in r.get("experience") or []]
+    edu = [{"school": e.get("school", ""), "degree": e.get("degree", ""), "location": e.get("location", ""),
+            "dates": e.get("dates", ""), **span(e.get("dates", "")), "in_progress": bool(e.get("student"))}
+           for e in r.get("education") or []]
+    return {"work": work, "education": edu,
+            "projects": [{"name": e.get("name", ""), "role": e.get("role", ""), "dates": e.get("dates", "")} for e in r.get("projects") or []],
+            "skills": sorted({i.strip() for lines in (r.get("skills") or {}).values() for line in lines
+                              for i in str(line).partition(":")[2].split(",") if i.strip()}, key=str.lower),
+            "certifications": list(r.get("certifications") or []), "languages": r.get("languages", "")}
 
 
 def base_cv(master: str, r: dict, applicant: dict, name: str = "") -> dict:
@@ -44,11 +92,11 @@ def base_cv(master: str, r: dict, applicant: dict, name: str = "") -> dict:
         "contact": contact(a),
         "summary": " ".join(str((r.get("summaries") or {}).get(master, "")).split()),
         "skills": list(skills.get(master) or next(iter(skills.values()), []) if isinstance(skills, dict) else skills),
-        "experience": _clean(r.get("experience"), ("title", "company", "location", "dates", "bullets")),
-        "projects": _clean(r.get("projects"), ("name", "role", "tech", "dates", "bullets")),
-        "education": _clean(r.get("education"), ("degree", "school", "location", "dates")),
+        "experience": _clean(r.get("experience"), ("title", "company", "location", "dates", "bullets"), master),
+        "projects": _clean(r.get("projects"), ("name", "role", "tech", "dates", "bullets"), master),
+        "education": _clean(r.get("education"), ("degree", "school", "location", "dates"), master),
         "certifications": list(r.get("certifications") or []),
-        "languages": [s.strip() for s in langs.split(",")] if isinstance(langs, str) else list(langs),
+        "languages": [x.strip() for x in re.split(r",(?![^()]*\))", langs)] if isinstance(langs, str) else list(langs),
         "order": ORDER.get(master, ORDER["ai"]),
     }
 

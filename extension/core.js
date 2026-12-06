@@ -63,6 +63,12 @@ var FLOUS = (function () {
                      : (D.student_no || "This is a JOB application: do not mention that she is currently a student.");
   }
 
+  /* her exact history for forms (from cv/profile.yaml); studies in progress only when the student rule allows */
+  function historyFor(D, studentOk) {
+    const h = D.history || {};
+    return { ...h, education: (h.education || []).filter(e => studentOk || !e.in_progress) };
+  }
+
   /* ---------- the AI writes the answers ---------- */
   function buildPrompt(D, listing, page, fields) {
     const A = D.applicant || {};
@@ -78,6 +84,8 @@ STUDENT RULE (very important): ${studentRule(D, listing, page)}
 
 HER PROFILE: ${D.profile || ""}
 HER CONTACT DETAILS: ${JSON.stringify(A)}
+HER EXACT HISTORY (JSON, newest first; dates as YYYY-MM; current: true means "I currently work / study here"):
+${JSON.stringify(historyFor(D, studentRule(D, listing, page) !== D.student_no))}
 HER CV (the ONLY source of facts — never invent employers, degrees, dates, numbers, skills or tools):
 """${(D.cv || "").slice(0, 9000)}"""
 ${ai.cover_letter ? `\nCOVER LETTER ALREADY WRITTEN FOR THIS POSTING:\n"""${ai.cover_letter}"""` : ""}
@@ -93,13 +101,22 @@ RULES:
 - "Describe a time when..." / behavioural questions: describe the REAL type of situation she handles (from the CV) in general,
   honest terms ("At PayPal Europe I regularly investigate...") — never invent a specific incident, customer, number or outcome.
 - Contact fields: use her contact details exactly. Full name = first + last name. Country: Tunisia. City: Sousse.
+  Portfolio / personal website fields: her portfolio link. GitHub fields: her GitHub. LinkedIn fields: her LinkedIn.
+- Work-experience and education sections (job title, company, employer, school, degree, field of study, start / end
+  month and year, "I currently work here", description): copy them from HER EXACT HISTORY, one entry per role, in the
+  same order. Never merge two roles, never change a date, never mark an ended role as current. Split a degree into
+  degree type + field when the form asks (e.g. "Bachelor's" + "Computer Science"). Leave GPA / grade empty.
+  When the form has fewer slots than entries, fill the newest and most relevant ones; note the rest for her.
+- Skills fields: only skills from HER EXACT HISTORY "skills", most relevant to the posting first.
 - Text questions (why us, motivation, experience, projects, strengths): specific, first person, 60-150 words, true facts from the CV,
   using the posting's words where they truthfully apply. Cover letter fields: the cover letter (or a new one, 250-350 words).
 - Select / radio fields: the value MUST be exactly one of the given options. Checkbox groups: list the options to tick.
 - Work authorization: she is a Tunisian citizen living in Tunisia. For on-site roles in the EU / UK / Gulf / elsewhere she is NOT
   currently authorized and WOULD need visa sponsorship (answer truthfully). For remote-from-Tunisia roles she needs no visa.
 - Notice period / availability: use her details ("2 weeks" unless the details say otherwise). Start date: as soon as possible.
-- Languages: Arabic native, French advanced, English C1. Years of experience: about 1 year professional + internships.
+- Languages: Arabic native, French advanced, English C1 (IELTS 7), Italian elementary. Years of experience: about 1 year
+  professional (PayPal through Transcom, Sep 2025 - Sep 2026) plus internships and the current research fellowship.
+- Current job title / current employer: her current title in the contact details (the PayPal job has ENDED).
 - Salary questions: if free text, write "Open to discuss, in line with the market for this level". If a NUMBER is required,
   leave it empty and add a note for her.
 - Gender, ethnicity, race, disability, veteran, sexual orientation (equal-opportunity questions): choose the option meaning
@@ -152,9 +169,13 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
 
   /* ---------- PDFs: LaTeX-style CV and cover letter (extension/resume.js) ---------- */
   /* the tailored CV for this posting, else the right master CV built from her current profile */
+  /* a kit is only used if it was written from her CURRENT profile (dates, roles and titles change) */
+  function kitFresh(D, listing) {
+    const ai = listing && listing.ai, v = (D.living_profile || {}).version;
+    return !!(ai && ai.ats_cv && typeof ai.ats_cv === "object" && (!v || ai.profile_v === v));
+  }
   function cvFor(D, listing, page) {
-    const c = listing && listing.ai && listing.ai.ats_cv;
-    if (c && typeof c === "object") return c;
+    if (kitFresh(D, listing)) return listing.ai.ats_cv;
     const r = listing || { title: (page && page.title) || "" };
     const base = (D.base_cvs || {})[masterFor(r)] || Object.values(D.base_cvs || {})[0];
     if (base) return base;
@@ -230,9 +251,9 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
       if (again && kitErrors(again[1]) <= kitErrors(got[1])) got = again;
     }
     if (!got || kitErrors(got[1])) return null;   // never attach a CV that invents things: use the master CV instead
-    return Object.assign(got[0], { checks: got[1], master, ready: true });
+    return Object.assign(got[0], { checks: got[1], master, ready: true, profile_v: (D.living_profile || {}).version || "" });
   }
 
   return { DASHBOARD, loadDashboard, fetchBlob, deriveKey, decryptBlob, matchListing, buildPrompt, ask, cvFor, cvPdf, letterPdf,
-           masterFor, strategyFor, kitCheck, studentRule, generateKit };
+           masterFor, strategyFor, kitCheck, kitFresh, studentRule, generateKit };
 })();

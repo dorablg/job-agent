@@ -43,12 +43,12 @@ async function fillTab(tabId, opts = {}) {
   const page = { ...frames[0].result, title: (top.result && top.result.title) || frames[0].result.title,
                  text: ((top.result && top.result.text) || "") + " " + frames[0].result.text };
   let listing = FLOUS.matchListing(D, page);
-  // no tailored kit yet for this posting? write one now (ATS CV + cover letter + answers)
-  if (!(listing && listing.ai && listing.ai.ats_cv)) {
-    try {
-      const kit = await FLOUS.generateKit(D, listing, page);
-      if (kit) listing = Object.assign({}, listing || { title: page.title, company: page.host, kind: "", description: page.text }, { ai: kit });
-    } catch (e) { /* fall back to the base CV */ }
+  // no tailored kit yet for this posting, or one written from an older profile? write one now (ATS CV + letter + answers)
+  if (!FLOUS.kitFresh(D, listing)) {
+    let kit = null;
+    try { kit = await FLOUS.generateKit(D, listing, page); } catch (e) { /* fall back to the master CV */ }
+    if (kit) listing = Object.assign({}, listing || { title: page.title, company: page.host, kind: "", description: page.text }, { ai: kit });
+    else if (listing && listing.ai) listing = Object.assign({}, listing, { ai: null });   // never reuse an outdated letter
   }
   const fields = frames.flatMap(f => f.result.fields);
   const out = await FLOUS.ask(D.gemini_key, FLOUS.buildPrompt(D, listing, page, fields));
@@ -58,6 +58,8 @@ async function fillTab(tabId, opts = {}) {
   const letter = (listing && listing.ai && listing.ai.cover_letter) || letterAnswer;
   const files = { cv: { name: `${base}_CV.pdf`, b64: FLOUS.cvPdf(D, listing, page) } };
   if (letter) files.cover_letter = { name: `${base}_Cover_Letter.pdf`, b64: FLOUS.letterPdf(D, letter) };
+  const tabUrl = await chrome.tabs.get(tabId).then(t => t.url).catch(() => "");
+  await remember(tabId, { id: listing && listing.id, title: listing ? `${listing.title}${listing.company ? " — " + listing.company : ""}` : page.title, url: tabUrl });
   let total = { filled: 0, attached: 0, left: 0, leftItems: [], missing: [], frameId: frames[0].frameId };
   const fillOpts = { consent: !!opts.consent, quiet: !!opts.quiet };
   for (const f of frames) {
@@ -135,6 +137,25 @@ async function todayCount(add = 0) {
   if (add) await chrome.storage.local.set({ agentDay: { day, n: cur + add } });
   return cur + add;
 }
+/* tabs the agents (or you) filled: which dashboard job each one is, so ticking "I submitted this application" on the
+   page can mark that job Applied on the dashboard */
+async function remember(tabId, job) {
+  const { filledTabs = {} } = await chrome.storage.session.get("filledTabs");
+  const old = filledTabs[tabId] || {};
+  filledTabs[tabId] = { id: old.id || job.id || "", title: old.title || job.title || "", url: job.url || old.url || "" };
+  await chrome.storage.session.set({ filledTabs });
+}
+async function markApplied(tab) {
+  const { filledTabs = {} } = await chrome.storage.session.get("filledTabs");
+  const job = filledTabs[tab.id] || { id: "", title: tab.title || "", url: "" };
+  const { appliedMarks = [] } = await chrome.storage.local.get("appliedMarks");
+  appliedMarks.push({ id: job.id, title: String(job.title || tab.title || "").slice(0, 200), url: job.url || tab.url || "", at: new Date().toISOString() });
+  await chrome.storage.local.set({ appliedMarks: appliedMarks.slice(-50) });
+  const dash = await chrome.tabs.query({ url: FLOUS.DASHBOARD + "*" });
+  for (const t of dash) chrome.tabs.sendMessage(t.id, { flous: "markApplied", marks: appliedMarks }).catch(() => {});
+  return dash.length;
+}
+
 function report(update) {
   if (!BATCH) return;
   chrome.tabs.sendMessage(BATCH.dashTab, { flous: "batchResult", ...update }).catch(() => {});
@@ -157,6 +178,7 @@ async function reachForm(tabId) {
 async function applyOne(item) {
   const tab = await chrome.tabs.create({ url: item.url, active: false });
   const out = { id: item.id, title: item.title, tabId: tab.id };
+  await remember(tab.id, { id: item.id, title: item.title, url: item.url });
   try {
     if (!(await reachForm(tab.id))) return { ...out, status: "open", detail: "No application form found automatically: the page is open for you." };
     const fill = await fillTab(tab.id, { consent: BATCH.opts.consent, quiet: false });
@@ -220,7 +242,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   // health check from the dashboard: version, and whether your password key is set up
   if (msg.type === "ping") {
     if (!fromDashboard(sender)) return reply({ ok: false, error: "not allowed" });
-    KEYS.get().then(k => reply({ ok: true, version: chrome.runtime.getManifest().version, ready: !!k, busy: !!BATCH }))
+    Promise.all([KEYS.get(), chrome.storage.local.get("appliedMarks")])
+      .then(([k, s]) => reply({ ok: true, version: chrome.runtime.getManifest().version, ready: !!k, busy: !!BATCH, marks: s.appliedMarks || [] }))
       .catch(() => reply({ ok: true, version: chrome.runtime.getManifest().version, ready: false, busy: !!BATCH }));
     return true;
   }
@@ -240,6 +263,20 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (BATCH) BATCH.i = BATCH.items.length;
     reply({ ok: true });
     return;
+  }
+  // "I submitted this application", ticked in the Flous panel on an application page (a tab, never the dashboard)
+  if (msg.type === "markApplied") {
+    if (sender.id !== chrome.runtime.id || !sender.tab || fromDashboard(sender) || !isWebUrl(sender.tab.url || "")) return reply({ ok: false, error: "not allowed" });
+    markApplied(sender.tab).then(n => reply({ ok: true, dashboards: n })).catch(fail);
+    return true;
+  }
+  // the dashboard has recorded these marks: forget them
+  if (msg.type === "clearApplied") {
+    if (!fromDashboard(sender)) return reply({ ok: false, error: "not allowed" });
+    const ats = new Set((Array.isArray(msg.ats) ? msg.ats : []).map(String));
+    chrome.storage.local.get("appliedMarks").then(({ appliedMarks = [] }) =>
+      chrome.storage.local.set({ appliedMarks: appliedMarks.filter(m => !ats.has(m.at)) })).then(() => reply({ ok: true })).catch(fail);
+    return true;
   }
   // everything else only from the extension's own popup / settings pages
   if (!fromExtensionPage(sender)) return reply({ ok: false, error: "not allowed" });

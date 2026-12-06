@@ -126,12 +126,12 @@ var FLOUS_RESUME = (() => {
   /* contact items: [{text, url}] from the applicant record (preferred) or the CV's "contact" line */
   function contactItems(cv, A) {
     A = A || {};
-    const raw = [A.email, A.phone, A.location || [A.city, A.country].filter(Boolean).join(", "), A.linkedin, A.github].filter(Boolean);
+    const raw = [A.email, A.phone, A.location || [A.city, A.country].filter(Boolean).join(", "), A.portfolio, A.linkedin, A.github].filter(Boolean);
     const items = raw.length ? raw : String((cv && cv.contact) || "").split(/\s*[|·•]\s*/).filter(Boolean);
     return items.map(t => {
       t = String(t).trim();
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return { text: t, url: "mailto:" + t };
-      if (/^(https?:\/\/)?(www\.)?[\w-]+(\.[\w-]+)+\/\S*$/i.test(t) && /linkedin|github|gitlab|\.(com|io|dev|me|org|net|tn)\//i.test(t))
+      if (/^https?:\/\/\S+$/i.test(t) || /^(www\.)?(linkedin\.com|github\.com|gitlab\.com)\/\S+$/i.test(t))
         return { text: t.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), url: /^https?:/i.test(t) ? t : "https://" + t };
       return { text: t };
     });
@@ -142,11 +142,16 @@ var FLOUS_RESUME = (() => {
     S.para(nameRuns, { center: true, lead: s * 2.2 });
     if (headline) { S.y -= s * 0.15; S.para([{ t: headline, f: "I", size: s * 1.02 }], { center: true, lead: s * 1.3 }); }
     /* contact line: items separated by thin bars, links underlined and clickable */
-    const cs = s * 0.92, sep = "   |   ", sepW = width(codes(sep), "R", cs);
+    const cs = s * 0.92, sep = "  |  ", sepW = width(codes(sep), "R", cs);
     const parts = items.map(it => ({ ...it, cs: codes(it.text), w: width(codes(it.text), "R", cs) }));
     const rows = []; let row = [], rw = 0;
     for (const p of parts) { const add = (row.length ? sepW : 0) + p.w; if (row.length && rw + add > S.right - S.left) { rows.push([row, rw]); row = [p]; rw = p.w; } else { row.push(p); rw += add; } }
     if (row.length) rows.push([row, rw]);
+    if (rows.length === 2) {   // two lines: balance them (3 + 3) instead of leaving one item alone
+      const k = Math.ceil(parts.length / 2), wOf = r => r.reduce((a, p, i) => a + p.w + (i ? sepW : 0), 0);
+      const a = parts.slice(0, k), b = parts.slice(k);
+      if (wOf(a) <= S.right - S.left && wOf(b) <= S.right - S.left) rows.splice(0, 2, [a, wOf(a)], [b, wOf(b)]);
+    }
     S.y -= s * 0.25;
     for (const [r, w] of rows) {
       S.need(s * 1.3); S.y -= s * 1.3;
@@ -183,6 +188,12 @@ var FLOUS_RESUME = (() => {
       heading(S, s, "Experience");
       ex.forEach((e, i) => {
         if (typeof e !== "object") { S.para([{ t: String(e), f: "R", size: s }], { lead: s * 1.22 }); return; }
+        const prev = ex[i - 1];
+        if (i && e.company && prev && typeof prev === "object" && prev.company === e.company) {   // another role, same company
+          S.y -= s * 0.12; S.need(s * 2.6);
+          S.row([{ t: e.title || "", f: "I", size: s * 0.97 }], [{ t: e.dates || "", f: "R", size: s }], s * 1.2);
+          return bullets(S, s, e.bullets);
+        }
         if (i) S.y -= s * 0.42;
         S.need(s * 3.8);
         S.row([{ t: e.company || e.title || "", f: "B", size: s * 1.02 }], [{ t: e.dates || "", f: "R", size: s }], s * 1.25);

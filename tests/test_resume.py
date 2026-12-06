@@ -72,3 +72,25 @@ def test_latex_style_pdf_is_one_page_and_readable_by_an_ats(tmp_path):
     for words in ("PayPal Europe (through Transcom)", "Sep 2025 – Present", "Own complex cases end to end.",
                   "EXPERIENCE", "Operations: Case Management, Escalation", "30% reduction", "Arabic (native)"):
         assert words in text, words
+
+
+def test_dates_for_application_forms():
+    assert resume.span("Feb 2026 – Sep 2026") == {"start": "2026-02", "end": "2026-09", "current": False}
+    assert resume.span("Nov 2026 – Present") == {"start": "2026-11", "end": "", "current": True}
+    assert resume.span("Sep 2022 - Jun 2025")["end"] == "2025-06"
+
+
+def test_entries_for_each_master_cv_and_the_form_history():
+    p = {**PROFILE, "resume": {**PROFILE["resume"],
+         "projects": PROFILE["resume"]["projects"] + [{"name": "Fintech course", "only": ["ops"], "bullets": ["x"]}],
+         "education": [{"degree": "Engineer's degree (in progress)", "school": "Polytechnique", "dates": "2026 – Present",
+                        "student": True}] + PROFILE["resume"]["education"]}}
+    cvs = resume.base_cvs(APPLICANT, p)
+    assert [e["school"] for e in cvs["ops"]["education"]] == ["ISIMa"]                  # no studies on job CVs
+    assert [e["school"] for e in cvs["research"]["education"]] == ["Polytechnique", "ISIMa"]
+    assert "Fintech course" in [x["name"] for x in cvs["ops"]["projects"]]
+    assert "Fintech course" not in [x["name"] for x in cvs["ai"]["projects"]]
+    h = resume.history(p)
+    assert h["work"][0]["company"] == "PayPal Europe (through Transcom)" and h["work"][0]["current"] is True
+    assert h["work"][1]["start"] == "2025-02" and h["work"][1]["end"] == "2025-06"
+    assert h["education"][0]["in_progress"] is True and "TensorFlow" in h["skills"]

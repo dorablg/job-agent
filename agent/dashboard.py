@@ -194,6 +194,8 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
         "cv": cv_text[:12000],
         # the 3 master CVs built from cv/profile.yaml's resume section (LaTeX-style PDF when a posting has no tailored CV)
         "base_cvs": resume.base_cvs(applicant or {}),
+        # her exact work / education history for application forms (the extension's autofill)
+        "history": resume.history(),
         "profile": cfg.get("profile", ""),
         "prompt": tailor.PROMPT,
         "student_rules": {c["name"]: tailor.student_rule(c["name"], cfg) for c in cfg.get("categories", [])},

@@ -35,8 +35,9 @@ window.addEventListener("message", e => {
   }
   if (d.flous === "ping") ask({ type: "ping" }, r => window.postMessage({ flous: "pong", ...r }, location.origin));
   if (d.flous === "stopBatch") ask({ type: "stopBatch" }, () => {});
+  if (d.flous === "clearApplied" && Array.isArray(d.ats)) ask({ type: "clearApplied", ats: d.ats.slice(0, 50).map(String) }, () => {});
 });
 // progress from the agents -> the page
 chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (sender.id === chrome.runtime.id && msg && msg.flous === "batchResult") window.postMessage(msg, location.origin);
+  if (sender.id === chrome.runtime.id && msg && ["batchResult", "markApplied"].includes(msg.flous)) window.postMessage(msg, location.origin);
 });

@@ -155,9 +155,23 @@
       <div style="color:#555;margin:6px 0">Green = filled by Flous. Orange = needs you.</div>
       ${todo.length ? `<b>Check / do yourself:</b><ul style="margin:4px 0 0;padding-left:18px">${todo.slice(0, 10).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
       <div style="margin-top:10px;padding:8px;background:#eef0ff;border-radius:8px">👀 Read every answer, fix anything, then <b>you</b> click <b>Submit</b>.
-      Multi-step form? Click the Flous button again on each page.</div>`;
+      Multi-step form? Click the Flous button again on each page.</div>
+      <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:8px;border:1px solid #c7d2fe;border-radius:8px;cursor:pointer">
+        <input type="checkbox" id="flous-applied" style="margin-top:3px"><span><b>I submitted this application</b><br>
+        <span style="color:#555">Marks it Applied on your dashboard</span></span></label><div id="flous-applied-msg" style="margin-top:4px;color:#15803d"></div>`;
     document.body.appendChild(p);
     p.querySelector("#flous-x").onclick = () => p.remove();
+    p.querySelector("#flous-applied").onchange = e => {
+      if (!e.target.checked) return;
+      e.target.disabled = true;
+      const msg = p.querySelector("#flous-applied-msg");
+      try {
+        chrome.runtime.sendMessage({ type: "markApplied" }, r => {
+          msg.textContent = chrome.runtime.lastError || !r || !r.ok ? "Couldn't reach the extension: mark it Applied on your dashboard."
+            : r.dashboards ? "✓ Marked as Applied on your dashboard." : "✓ Saved: your dashboard marks it Applied next time you open it.";
+        });
+      } catch (err) { msg.textContent = "The extension was updated: mark it Applied on your dashboard."; }
+    };
   }
 
   /* Click the site's own "Apply" button (never a Submit button) to reach the application form. */

@@ -16,6 +16,7 @@ are upgraded without losing anything they already had.
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
 TYPES = {
     "job": "💼 Jobs",
@@ -161,7 +162,7 @@ def eligibility(r: dict, text: str) -> dict:
     if geo in ("tunisia", "worldwide", "region"):
         # the AI read it as open, but there is no sentence to show: still needs a look
         return {"tunisia": "unknown", "quote": f"AI check: {geo}. {chk.get('why', '')}".strip(), "source": "AI check"}
-    if r.get("tunisia") == "no":
+    if r.get("tunisia") == "no" and r.get("mode") == "remote":   # on-site abroad is not a "no" by itself
         return {"tunisia": "no", "quote": r.get("location", ""), "source": "location"}
     return {"tunisia": "unknown", "quote": "", "source": ""}
 
@@ -201,19 +202,46 @@ def apply(r: dict, today: str = "") -> dict:
         if el["tunisia"] != "yes":
             why.append("Tunisia eligibility not stated on the page")
         if typ != "job":
-            unclear = [k for k in ("tuition", "travel", "accommodation", "stipend") if fund[k]["status"] in ("unknown", "claimed")]
-            if typ == "conference":
-                unclear = [k for k in unclear if k != "tuition"]
+            unclear = [k for k in CORE[typ] if fund[k]["status"] in ("unknown", "claimed")]
             if unclear:
                 why.append("Funding unclear: " + ", ".join(unclear))
-            unpaid = [k for k in ("tuition", "travel", "accommodation", "stipend") if fund[k]["status"] == "no"]
+            unpaid = [k for k in CORE[typ] if fund[k]["status"] == "no"]
             if unpaid:
                 why.append("Not paid for: " + ", ".join(unpaid))
             if not r.get("deadline"):
                 why.append("No deadline found")
         verdict = "check" if why else "verified"
     r["verdict"], r["verdict_why"] = verdict, "; ".join(why)
+    if typ != "job" or not (r.get("check") or {}).get("priority"):
+        r["priority"] = 0 if verdict == "rejected" else priority(r, today)
     return r
+
+
+# What must be paid for each type to count as funded (tuition only matters for studies).
+CORE = {"job": ["stipend"], "scholarship": ["tuition", "travel", "accommodation", "stipend"],
+        "fellowship": ["travel", "accommodation", "stipend"], "conference": ["travel", "accommodation"],
+        "mobility": ["stipend", "travel"]}
+
+# How much effort an application usually takes (hours), and how much it can change her situation.
+EFFORT = {"job": 1, "conference": 2, "mobility": 4, "fellowship": 6, "scholarship": 10}
+VALUE = {"job": 70, "conference": 55, "mobility": 60, "fellowship": 85, "scholarship": 90}
+
+
+def priority(r: dict, today: str = "") -> int:
+    """Out of 100 for fellowships, scholarships, conferences and mobility (jobs keep the AI check's priority):
+    fit 35, what is actually paid 25, Tunisia eligibility 15, career / abroad value 15, urgency 10, minus effort."""
+    typ = r.get("type", "job")
+    fit = r.get("score") or 0
+    fund = r.get("funding") or {}
+    core = CORE.get(typ) or ["stipend"]
+    paid = sum({"covered": 1, "partial": 0.5, "claimed": 0.3}.get((fund.get(k) or {}).get("status"), 0) for k in core) / len(core)
+    elig = {"yes": 15, "unknown": 7, "no": 0}[(r.get("elig") or {}).get("tunisia", "unknown")]
+    urgency = 0
+    if today and r.get("deadline") and r["deadline"] >= today:
+        left = (datetime.fromisoformat(r["deadline"]) - datetime.fromisoformat(today)).days
+        urgency = 10 if left <= 21 else 6 if left <= 60 else 3
+    pts = 0.35 * fit + 25 * paid + elig + 0.15 * VALUE.get(typ, 60) + urgency - EFFORT.get(typ, 3) * 0.5
+    return max(0, min(100, round(pts)))
 
 
 def status(dashboard_status: str) -> str:

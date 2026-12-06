@@ -922,3 +922,55 @@ rss_feeds:
   - https://weworkremotely.com/categories/remote-customer-support-jobs.rss
   - https://remotive.com/remote-jobs/feed/customer-support
   - https://opportunitiescircle.com/feed/
+
+# ---------------------------------------------------------------------------------------------
+# SCHEDULED DISCOVERY (Flous v2, phase 3): searches that run by themselves, one category at a time, every few days.
+# Each works like the dashboard's Search page (official pages, quotes checked, verified / check / rejected) and
+# new VERIFIED results come to Telegram. Results stay on the Search page under "Watching" and on the board.
+# Share of effort agreed with ChatGPT: jobs 40% (the main pipeline above), fellowships 25%, master's 20%,
+# conferences 10%, mobility 5%. "every_days" spreads the free AI quota accordingly.
+# ---------------------------------------------------------------------------------------------
+discovery_per_run: 2        # standing searches per daily run (each uses ~8 free AI calls)
+standing_searches:
+  - id: fellowships-ai
+    type: fellowship
+    every_days: 2
+    title: "Paid research and AI fellowships open to Tunisians"
+    must: "a fellowship or research programme with a stipend or paid travel, open to applicants from Tunisia or Africa"
+    site_keywords: [fellowship, research fellowship, AI fellowship, visiting researcher]
+    web_queries: ["paid AI research fellowship 2027 open to international applicants", "AI safety fellowship 2027 stipend",
+      "machine learning fellowship Africa 2027 stipend", "fully funded research fellowship 2027 Tunisia eligible",
+      "visiting researcher programme 2027 computer science funded"]
+  - id: fellowships-programmes
+    type: fellowship
+    every_days: 3
+    title: "Funded leadership, tech and young-professional programmes abroad"
+    must: "a funded programme (travel and stay paid, or a stipend) in tech, AI, data or fintech, open to young people from Tunisia, Africa or MENA"
+    site_keywords: [young professionals, tech fellowship, women in tech, leadership programme]
+    web_queries: ["fully funded tech fellowship 2027 Africa", "young professionals programme 2027 funded MENA",
+      "women in tech fellowship 2027 fully funded", "fintech programme 2027 funded Africa"]
+  - id: masters-ai
+    type: scholarship
+    every_days: 3
+    title: "Fully funded master's scholarships in AI, CS, data or fintech"
+    must: "a master's scholarship that pays tuition and living costs, open to Tunisians, in AI, computer science, data science or fintech"
+    site_keywords: [master's scholarship, Erasmus Mundus, fully funded masters, DAAD]
+    web_queries: ["fully funded master's scholarship artificial intelligence 2027 international students",
+      "Erasmus Mundus master artificial intelligence 2027 scholarship", "master's scholarship computer science 2027 Tunisia",
+      "fully funded MSc data science scholarship 2027 Africa", "government scholarship master's 2027 Tunisian students"]
+  - id: conferences
+    type: conference
+    every_days: 4
+    title: "Funded AI and computer-science conferences and summer schools"
+    must: "a conference, summer school or forum in AI, computer science, data or fintech with travel or accommodation paid for selected participants"
+    site_keywords: [conference, summer school, travel grant, forum]
+    web_queries: ["AI conference 2027 travel grant students Africa", "machine learning summer school 2027 funded",
+      "computer science forum 2027 young researchers all expenses covered", "NeurIPS ICML ICLR 2027 diversity travel grant"]
+  - id: mobility
+    type: mobility
+    every_days: 7
+    title: "Legal ways for a Tunisian to work or train abroad"
+    must: "a legal paid work, internship or exchange route abroad that Tunisians can apply to (no tourist-visa work, nothing to pay)"
+    site_keywords: [paid internship abroad, work abroad, exchange programme, traineeship]
+    web_queries: ["paid internship abroad 2027 Tunisian students", "working holiday visa Tunisia eligible countries",
+      "traineeship programme 2027 Europe MENA applicants paid", "digital nomad visa requirements remote worker Tunisia"]

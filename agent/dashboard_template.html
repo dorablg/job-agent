@@ -754,7 +754,7 @@ function match(r, skip){
   if(skip !== "types" && F.types.length && !F.types.includes(typeOf(r))) return false;
   if(F.verdict === "hide" && r.verdict === "rejected") return false;
   if(F.verdict === "verified" && r.verdict !== "verified") return false;
-  if(F.checked && !r.check) return false;  // only opportunities the AI has checked for you
+  if(F.checked && !r.check && !r.search) return false;  // only opportunities the AI has checked (or read on the official page)
   const remoteRole = r.mode === "remote" && !["London / UK","Italy","Europe","Gulf"].includes(r.focus);
   if(remoteRole && F.tn === "yes" && r.tunisia !== "yes") return false;
   if(remoteRole && F.tn === "open" && r.tunisia === "no") return false;
@@ -1299,7 +1299,7 @@ function swipeQueue(){
 }
 // jobs, internships, alternance first; free community events last
 // priority (out of 100) agreed with Dorra: eligibility 25, EUR/USD 20, skills 20, hiring odds 10, career 10, schedule 10, freshness 5
-function prio(r){ const c = r.check || {}; return c.priority ?? Math.round((c.chance||0) * 0.6); }
+function prio(r){ const c = r.check || {}; return c.priority ?? r.priority ?? Math.round((c.chance||0) * 0.6); }
 function swipeRank(r){ const c = prio(r); return c + (r.kind === "event" ? -25 : 0) + (/\b(course|certificate|certification|webinar)\b/i.test(r.title) ? -30 : 0) + 0
   + (/AI training/.test(r.category) ? 5 : 0) + (r.kind === "internship" && r.paid === "paid" ? 8 : 0); }
 function swipeCardHTML(r, back){
@@ -1691,17 +1691,20 @@ function renderSearch(){
   const S = D.searches || [], byId = Object.fromEntries(L().map(r => [r.id, r]));
   const done = new Set(S.map(x => x.q)), pend = (store("searchPending") || []).filter(p => !done.has(p.q) && (Date.now() - new Date(p.at)) < 36e5);
   const web = S.length ? S[0].web : false;
-  searchOpen = searchOpen || (S[0] && S[0].id);
+  searchOpen = searchOpen || ((S.find(x => !x.auto) || S[0] || {}).id);
   $("#search").innerHTML = `<div class="sec"><form id="sform" class="sbar"><input type="search" id="sq" placeholder="e.g. paid AI conferences in Europe 2027 with travel grants" autocomplete="off"><button class="btn primary">🔎 Search</button></form>
       <div class="chips" style="margin-top:10px">${EXAMPLES.map(e => `<button class="chip" data-ex="${esc(e)}">${esc(e)}</button>`).join("")}</div>
       ${S.length && !web ? `<p class="muted" style="font-size:12.5px;margin:8px 0 0">⚠️ Web search engine not connected: searching trusted opportunity sites and job boards only. Add a free Tavily key for full web search (see below).</p>` : ""}
       <div id="srun"></div>
       ${pend.map(p => `<div class="sec" style="margin-top:10px"><b>⏳ Searching: ${esc(p.q)}</b><p class="muted" style="margin:4px 0 0">Started ${fmtDate(p.at)}. Reload this page in a few minutes.</p></div>`).join("")}</div>
-    ${S.map(x => { const rows = (x.results || []).map(id => byId[id]).filter(Boolean);
+    ${[...S.filter(x => x.auto), ...S.filter(x => !x.auto)].map((x, i, all) => { const rows = (x.results || []).map(id => byId[id]).filter(Boolean).sort((a,b) => prio(b) - prio(a));
+      const head = i === 0 && x.auto ? `<h2 style="margin:18px 0 4px">🧭 Watching for you</h2><p class="muted" style="margin:0 0 8px">These run by themselves every few days. New verified ones also come to Telegram.</p>`
+        : !x.auto && (i === 0 || all[i-1].auto) ? `<h2 style="margin:18px 0 8px">🔎 Your searches</h2>` : "";
       const g = k => rows.filter(r => (r.verdict || "check") === k);
       const open = searchOpen === x.id;
-      return `<div class="sec"><div class="shead" data-sid="${esc(x.id)}" style="cursor:pointer"><b>${open ? "▾" : "▸"} ${esc(x.title || x.q)}</b>
-        <span class="muted" style="font-size:12.5px">${esc((D.types||{})[x.type] || "")} · ${fmtDate(x.at)} · ✅ ${g("verified").length} · ❔ ${g("check").length} · ⛔ ${g("rejected").length}</span></div>
+      const fresh = rows.filter(r => r.found > lastSeen).length;
+      return `${head}<div class="sec"><div class="shead" data-sid="${esc(x.id)}" style="cursor:pointer"><b>${open ? "▾" : "▸"} ${esc(x.title || x.q)}${fresh ? ` <span class="bd acc">${fresh} new</span>` : ""}</b>
+        <span class="muted" style="font-size:12.5px">${esc((D.types||{})[x.type] || "")} · ${x.auto ? "checked " : ""}${fmtDate(x.at)} · ✅ ${g("verified").length} · ❔ ${g("check").length} · ⛔ ${g("rejected").length}</span></div>
         ${open ? `${x.must ? `<p class="muted" style="font-size:12.5px;margin:6px 0">Looked for: ${esc(x.must)} · ${x.pages} pages read</p>` : ""}
           ${[["verified","✅ Verified"],["check","❔ Needs checking"],["rejected","⛔ Rejected"]].map(([k,t]) => g(k).length ? `<h3 style="margin:14px 0 6px">${t} (${g(k).length})</h3>${g(k).map(resultRow).join("")}` : "").join("")}
           ${!rows.length ? `<p class="muted">Nothing specific and open was found. Try other words${web ? "" : ", or connect the web search engine"}.</p>` : ""}

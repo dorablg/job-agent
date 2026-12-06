@@ -247,7 +247,10 @@ checked: an invented or reworded quote is thrown away). Use "" when the page doe
 
 Return ONLY JSON: {{"results": [{{"i": <page number>,
  "relevant": true if this page is ONE specific, real, still-open opportunity matching her request (false for lists,
-             news, advice articles, expired calls, or things she must pay for),
+             news, advice articles, expired calls, or things she must pay for). ALSO false when it does not fit HER:
+             requires a PhD, a master's or several years of senior experience she does not have (postdoc, senior
+             scholar, professor), or is in an unrelated field (her fields: AI, computer science, data, software,
+             fintech, tech operations; general leadership / youth / innovation programmes are fine),
  "score": 0-100 (how well it fits her request and profile),
  "title": "<official name of the opportunity>", "organiser": "<organisation running it>",
  "type": one of "job", "fellowship", "scholarship", "conference", "mobility",
@@ -266,6 +269,8 @@ def _norm(s: str) -> str:
     return re.sub(r"\W+", " ", htmlmod.unescape(s or "")).lower().strip()
 
 
+# the AI sometimes copies "There is no application fee" / "Participation is free" into the fee field
+NOT_A_FEE = re.compile(r"\b(free|no|not|waived|without|none)\b", re.I)
 COVER_WORDS = re.compile(r"covered|covers|cover|paid|pays|funded|funding|includes?|included|provided|reimburs", re.I)
 
 
@@ -339,21 +344,22 @@ def record(x: dict, p: dict) -> dict:
         "description": text[:6000], "summary": str(x.get("summary") or "")[:400],
         "score": max(0, min(100, int(x.get("score") or 0))) if str(x.get("score", "")).isdigit() else 0,
         "relevant": bool(x.get("relevant")), "ats": 0, "fit": "", "matched": [], "missing": [], "employment": "",
-        "ai_elig": elig, "ai_funding": fund, "ai_fee": fee if on_page(fee, text) and not opportunity.NO_FEE.search(fee) else "",
+        "ai_elig": elig, "ai_funding": fund, "ai_fee": fee if on_page(fee, text) and not NOT_A_FEE.search(fee) else "",
         "found": datetime.now(UTC).isoformat(),
     }
 
 
 # ---- 5. run + store -------------------------------------------------------------------------------------------
 
-def run(raw: str, cfg: dict | None = None, today: str | None = None) -> dict:
+def run(raw: str, cfg: dict | None = None, today: str | None = None, fixed_plan: dict | None = None) -> dict:
+    """fixed_plan: a ready plan (scheduled discovery, from config.yaml): skips the AI planning step."""
     cfg = cfg or yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
     today = today or datetime.now(UTC).date().isoformat()
     q = decode_request(raw)[:300]
     if not q:
         raise SystemExit("empty search")
     print("Search received (the request itself is not printed: the repository is public)")
-    p = plan(q, today)
+    p = {"title": q, "must": "", **fixed_plan} if fixed_plan else plan(q, today)
     print(f"Plan: type {p['type']}, {len(p['web_queries'])} web queries, {len(p['site_keywords'])} site keywords")
     sites = (cfg.get("opportunity_search") or {}).get("sites", [])
     cands = tavily(p["web_queries"])
@@ -378,11 +384,14 @@ def run(raw: str, cfg: dict | None = None, today: str | None = None) -> dict:
     dropped = [{"title": r["title"], "url": r["url"], "why": "Not a specific open opportunity for this request"}
                for r in rows if not r["relevant"]]
     keep.sort(key=lambda r: r["score"], reverse=True)
-    uniq_rows, ids = [], set()
+    uniq_rows, ids, names = [], set(), []
     for r in keep:   # one result per opportunity, even when two blogs posted it
         name = " ".join(sorted(_words(re.sub(r"\b(20\d\d|\d+(st|nd|rd|th))\b|\(.*?\)", "", r["title"], flags=re.I))))
-        if r["id"] not in ids and name not in ids:
+        words = set(name.split())
+        same = any(len(w) >= 2 and (w <= words or words <= w) for w in names)   # "CRASSH Visiting Fellowships" ~ longer
+        if r["id"] not in ids and name not in ids and not same:
             ids.update({r["id"], name})
+            names.append(words)
             uniq_rows.append(r)
     sid = "q-" + hashlib.sha256(f"{q}{datetime.now(UTC).isoformat()}".encode()).hexdigest()[:10]
     for r in uniq_rows:
@@ -406,8 +415,9 @@ def main() -> None:
     profile.for_ai()
     s = run(raw, cfg)
     searches = dashboard.load_searches()
-    searches = [s] + [x for x in searches if x.get("id") != s["id"]]
-    dashboard.save_searches(searches[:KEEP_SEARCHES])
+    mine = [s] + [x for x in searches if x.get("id") != s["id"] and not x.get("auto")]
+    searches = mine[:KEEP_SEARCHES] + [x for x in searches if x.get("auto")]   # watched categories are never pushed out
+    dashboard.save_searches(searches)
     n = len(s["results"])
     print(f"Search done: {n} results kept, {len(s['dropped'])} dropped")
     if dashboard.enabled():

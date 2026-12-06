@@ -10,90 +10,101 @@ import json
 
 from . import llm
 
-PROFILE = """Dorra Bouallegue, Sousse, Tunisia (Tunisian citizen: needs a visa for on-site work in the EU, UK or Gulf;
-remote work from Tunisia is fine).
-- BSc Computer Science (2025). Currently studying for an engineering degree (Diplôme d'ingénieur) at École Polytechnique de Sousse.
-- ~1 year at PayPal Europe (via Transcom): customer service representative + team mentor (3 teams). Disputes, account
-  limitations, transaction investigations, root-cause analysis, escalations, KPIs, ticket/case handling.
-- AI & Predictive Maintenance intern (Enova Robotics, 2025): Python, ROS, SVM / Random Forest, data pipelines.
-- AI intern, time-series forecasting with LSTM (TAV Airports, 2024): TensorFlow, EDA.
-- Agile team lead (17 people, MERN + WebRTC project); web dev internships (MERN, PHP/MySQL).
-- Skills: Python, SQL, JavaScript, FastAPI, Flask, React, Node.js, PostgreSQL, MongoDB, Docker, Git, AWS basics, Linux,
-  machine learning, deep learning, LLMs, RAG, prompt engineering. Certifications: NVIDIA (DL, predictive maintenance),
-  Google Gen AI, Oracle Cloud AI Associate, Cisco cybersecurity intro.
-- Languages: Arabic (native), French (advanced), English (C1). No German, Italian, Dutch, Spanish, etc."""
+PROFILE = """Dorra Bouallegue, lives in Sousse, Tunisia and stays there: she works REMOTELY for foreign employers.
+- BSc Computer Science (2025). Now studying for an engineering degree at Ecole Polytechnique de Sousse (needs flexible
+  or compatible hours).
+- ~1 year PayPal Europe customer operations, employed through Transcom (NOT directly by PayPal): payment and transaction
+  inquiries, disputes, account limitations/restrictions, transaction investigations, escalations and complex cases,
+  mentor to colleagues across 3 European teams (mentor, not manager), KPIs: AHT, FCR, NPS, quality.
+- Enova Robotics, AI / predictive maintenance intern: Python, ML (SVM, Random Forest), ROS, PostgreSQL, React dashboard.
+- TAV Airports, AI intern: LSTM forecasting, Python, TensorFlow, predictive analytics.
+- MERN + WebRTC software project, agile team lead.
+- Skills: Python, SQL, JavaScript, React, Node.js, FastAPI, Docker, ML/DL, LLMs, RAG, generative AI, AI agents.
+- Certifications: NVIDIA, Google Generative AI, Oracle Cloud AI, Cisco. IELTS Academic 7.0 (C1).
+- Languages: Arabic native, French advanced, English C1. No German, Italian, Dutch, Spanish, etc.
+- Pay: $300-500/month is an acceptable start (part-time), $600-900 good, $1,000-1,200 full-time target. EUR/USD."""
 
-TARGETS = """PRIORITY RIGHT NOW: she needs a PAID job quickly: a remote job she can do from Tunisia, or a full-time /
-part-time job in Tunisia. Rank paid, junior, start-soon work highest. Unpaid internships are rejected.
+TARGETS = """GOAL: international income in EUR or USD as fast as possible, from a job that also moves her toward AI
+and fintech (fraud analytics, AI operations, applied ML). Paid, junior/entry-friendly, remote.
 
-ELIGIBILITY (strict): she lives in Sousse, Tunisia. Keep ONLY (a) jobs in Tunisia (on-site, hybrid or remote),
-(b) remote jobs open to Tunisia, Africa, MENA, EMEA or worldwide / contractors anywhere, or (c) jobs abroad that
-clearly offer visa sponsorship or relocation. Reject remote jobs limited to other countries (US/UK/EU residents only,
-"must live in ..."), and on-site jobs abroad with no sponsorship (including French alternance).
+HARD RULES (reject if broken):
+- Remote work she can do while LIVING IN TUNISIA, for a FOREIGN / international employer or client.
+- Reject Tunisian employers, Tunisian payroll and TND salaries. A foreign company posting "Remote - Tunisia" is FINE.
+- Reject remote jobs limited to the US, UK, EU residents, or "must have the right to work in ...". Reject on-site and
+  hybrid jobs anywhere, and relocation.
+- Reject unpaid, commission-only, events / hackathons / meetups / webinars / volunteer or ambassador calls.
+- Reject senior / lead / manager / 3+ years required, and PhD-only roles.
+- Reject sales, cold calling, telesales, appointment setting, debt collection, generic data entry, generic virtual
+  assistant, and scripted call-centre work with no technical or operational progression.
+- Reject postings that need a language she does not speak.
 
-WHAT SHE WANTS (keep these):
-- Machine learning / AI / data science / data analyst / Python / software roles at junior, graduate or intern level,
-  including AI startups and AI in finance.
-- Fintech & banking operations: payments operations, fraud, KYC/AML, disputes/chargebacks, risk/transaction monitoring.
-- Technical support and operations: application/production support, technical support engineer/analyst,
-  implementation/integration support, service desk, QA/testing.
-- CUSTOMER SUPPORT & BACK OFFICE, but only GOOD ones for her: she did a year of PayPal disputes/limitations/investigations
-  and mentored 3 teams. Keep support, customer success, back-office, KYC, disputes, trust & safety roles at fintech,
-  payments, banks, SaaS, AI, gaming, e-commerce or tech companies, especially French/Arabic/English bilingual ones
-  and remote ones paid in EUR/USD. In Tunisia, keep them when the client or company is a fintech, bank, telecom or
-  tech product (not cold-call telesales).
-- Contract, freelance and part-time paid work that uses her skills: AI trainer / evaluator / red-teamer, data annotation
-  & quality, prompt writing, Python / SQL / data / ML gigs, coding review, French/Arabic AI evaluation.
-- Other roles she could realistically get with this background (junior solutions/customer-success engineer, junior
-  business/product analyst in fintech or SaaS, trust & safety, tech/AI consulting graduate roles).
-- Scholarships and fellowships with a stipend open to Tunisians (lower priority than jobs).
+WHAT TO KEEP (best first):
+A. Fintech, payments & financial ops (VERY HIGH): payments operations, transaction monitoring, disputes / chargebacks,
+   payment investigations, fraud operations / prevention, risk ops, KYC / KYB / AML operations (entry-level only),
+   trust & safety, merchant operations / support, reconciliation, account verification / security.
+B. Technical & product support (VERY HIGH): technical support specialist / engineer, product support, application
+   support, SaaS / API / integration / platform support, L1 / L2 support, implementation specialist, product
+   operations, AI product operations, incident / support operations.
+C. Customer success & international client operations (HIGH): customer success, onboarding, client operations,
+   escalations, customer operations - at fintech, B2B SaaS, AI, developer-tools, cloud or financial-software companies.
+D. AI, LLM & generative AI (VERY HIGH): AI operations, AI evaluator / LLM evaluator, AI quality, AI trainer, AI data
+   specialist, prompt evaluator, AI safety / responsible AI analyst, AI automation / implementation, conversation
+   designer, RAG / LLM application developer (junior).
+E. Data & analytics (HIGH): junior data analyst, data operations, fraud / risk / payments / product data analyst, BI,
+   reporting, SQL analyst, data quality, junior data scientist.
+F. Software engineering (MEDIUM-HIGH): junior / graduate Python, backend, FastAPI, full-stack, Node, React, integration,
+   data engineer, ML / AI / NLP / LLM engineer - graduate or associate level only.
+G. QA & testing (HIGH): QA analyst, manual / API tester, UAT, AI / LLM quality evaluator, bug triage.
+H. Business & technical operations (MEDIUM-HIGH): business / revenue / platform / marketplace / partner operations,
+   process improvement, workflow, technical documentation, service delivery - international, with progression.
+I. AI training, freelance & expert contracts (VERY HIGH for fast income): LLM / AI evaluation, French / Arabic /
+   English AI evaluation, annotation, coding evaluation, Python code review, search relevance, localization.
+J. Paid research assistant roles in AI / data / CS (MEDIUM).
+- Scholarships / fellowships with a stipend open to Tunisians (separate, lower priority than jobs)."""
 
-REJECT:
-- Events of any kind: hackathons, conferences, meetups, workshops, GDG / Google Developer Group events, webinars,
-  bootcamps, volunteer / ambassador / organizer calls.
-- Sales, telesales, cold calling, appointment setting, debt collection, retail, receptionist / front desk, hospitality,
-  healthcare support, and support jobs at companies unrelated to tech/finance (e.g. a furniture shop's call centre).
-- Unpaid internships and unpaid "opportunities".
-- Other fields (biology/chemistry/pharma lab science, marine, mechanical/electrical/networking hardware, ERP like SAP /
-  PeopleSoft / Oracle EBS, legal, journalism, arts, medicine, public-sector policy, sales).
-- Senior / lead / 3+ years required, PhD-required or academic staff posts.
-- Postings written in or requiring a language she doesn't speak (German, Italian, Dutch, ...). French is FINE.
-- Opportunities limited to nationalities she doesn't have.
-- Paid courses, generic advice/listicle articles, expired programs."""
-
-PROMPT = """You screen opportunities for one person. Be strict: she said she keeps getting irrelevant results.
+PROMPT = """You screen job postings for one person. Be strict and honest: she keeps getting irrelevant results.
+Never invent salary, currency or location eligibility: say "unverified" when the posting does not state it.
 
 {profile}
 
 {targets}
 
-For EACH opportunity below decide:
-- "keep": true only if it matches what she wants, she is ELIGIBLE from Tunisia (see above) AND she has a realistic chance.
-- "chance": 0-100, her realistic chance of being shortlisted / accepted on SKILLS AND EXPERIENCE alone
-  (do not lower it for visas — that is reported separately).
-- "visa": "none" (remote / no visa needed), "offered" (sponsorship or relocation mentioned), "needed" (on-site abroad,
-  nothing said), or "blocked" (says no sponsorship / must already have the right to work there).
-- "family": one of ml_ai, data, fintech_ops, back_office, tech_support, ticketing, research, consulting, analyst,
-  customer_support, scholarship, part_time, other.
-- "why": max 12 words, concrete (what fits or what blocks her).
+For EACH posting below return:
+- "keep": true only if it breaks no hard rule, fits one of A-J, and she has a realistic chance.
+- "chance": 0-100, how well her skills and experience match (ignore location here).
+- "hire": 0-100, how likely she is to be HIRED SOON (seniority fit, how many applicants, junior-friendliness).
+- "career": 0-100, long-term value for a career in AI / fintech (scripted support = low, fraud ops / AI ops = high).
+- "geo": "tunisia" (names Tunisia), "worldwide" (explicitly anywhere, no residence restriction), "region" (Africa,
+  MENA, EMEA or another region that includes Tunisia), "unverified" (remote but eligibility not stated), or
+  "rejected" (restricted to other countries, on-site, hybrid, or relocation).
+- "currency": "EUR", "USD", "other" (e.g. GBP), "TND" or "unverified".
+- "salary": the pay exactly as published (e.g. "$25/hr", "EUR 25,000/year"), or "" if not stated.
+- "schedule": "flexible", "standard" (normal office hours), "shifts" (rotating / weekend shifts), "night", or "unknown".
+- "employer": "foreign", "tunisian" or "unknown".
+- "family": one of fintech_ops, tech_support, customer_success, ai, data, software, qa, business_ops, ai_training,
+  research, scholarship, other.
+- "why": max 14 words: why she qualifies, or what blocks her.
 
-Opportunities:
+Postings:
 {items}
 
-Return ONLY JSON: {{"results": [{{"id": "<id>", "keep": true, "chance": 70, "family": "ml_ai", "visa": "none", "why": "..."}}]}}"""
+Return ONLY JSON: {{"results": [{{"id": "<id>", "keep": true, "chance": 70, "hire": 60, "career": 80, "geo": "worldwide",
+"currency": "USD", "salary": "", "schedule": "flexible", "employer": "foreign", "family": "fintech_ops", "why": "..."}}]}}"""
 
 LITE = ["gemini-3.5-flash-lite"]
-VERSION = 2   # raise when TARGETS change: every listing is screened again with the new rules
+VERSION = 3   # raise when TARGETS change: every listing is screened again with the new rules
 
 
 def _item(r: dict) -> str:
     desc = " ".join((r.get("description") or "").split())[:500]
     return (f'- id: {r["id"]}\n  type: {r.get("kind", "job")} | {r.get("title", "")} | {r.get("company") or "-"} | '
-            f'{r.get("location") or "location not stated"} | {r.get("mode", "")}\n  text: {desc}')
+            f'{r.get("location") or "location not stated"} | {r.get("mode", "")}'
+            f'{" | pay: " + r["salary"] if r.get("salary") else ""}\n  text: {desc}')
 
 
 def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
-    """Returns {id: {"keep", "chance", "family", "why"}} for the rows it could judge (unjudged rows are left out)."""
+    """Returns {id: verdict} for the rows it could judge (unjudged rows are left out). A verdict has keep, chance,
+    hire, career, geo, currency, salary, schedule, employer, family, why and the computed priority."""
     out: dict[str, dict] = {}
     if not llm.available():
         return out
@@ -113,15 +124,43 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
                     chance = max(0, min(100, int(x.get("chance", 0))))
                 except (TypeError, ValueError):
                     chance = 0
-                out[x["id"]] = {"keep": bool(x.get("keep")), "chance": chance,
-                                "family": str(x.get("family", "other"))[:24], "why": str(x.get("why", ""))[:120],
-                                "visa": str(x.get("visa", ""))[:10], "v": VERSION}
+                def num(key):
+                    try:
+                        return max(0, min(100, int(x.get(key, 0))))
+                    except (TypeError, ValueError):
+                        return 0
+                v = {"keep": bool(x.get("keep")), "chance": chance, "hire": num("hire"), "career": num("career"),
+                     "geo": str(x.get("geo", "unverified"))[:12].lower(), "currency": str(x.get("currency", "unverified"))[:12],
+                     "salary": str(x.get("salary", "") or "")[:60], "schedule": str(x.get("schedule", "unknown"))[:10].lower(),
+                     "employer": str(x.get("employer", "unknown"))[:10].lower(),
+                     "family": str(x.get("family", "other"))[:24], "why": str(x.get("why", ""))[:140], "v": VERSION}
+                v["priority"] = priority(v)
+                out[x["id"]] = v
     return out
 
 
+GEO_PTS = {"tunisia": 25, "worldwide": 25, "region": 22, "unverified": 10}
+CURRENCY_PTS = {"EUR": 20, "USD": 20, "unverified": 10, "other": 6}
+SCHEDULE_PTS = {"flexible": 10, "standard": 8, "unknown": 6, "shifts": 3, "night": 0}
+
+
+def priority(v: dict, fresh: bool = True) -> int:
+    """Ranking out of 100, as agreed with Dorra (and her ChatGPT): eligibility from Tunisia 25, EUR/USD pay 20,
+    skills 20, seniority / hiring odds 10, career value 10, schedule 10, freshness 5. Hard rules are in passes()."""
+    cur = str(v.get("currency", "unverified"))
+    return round(GEO_PTS.get(v.get("geo"), 10) + CURRENCY_PTS.get(cur.upper() if cur.upper() in ("EUR", "USD") else cur.lower(), 6)
+                 + 0.20 * v.get("chance", 0) + 0.10 * v.get("hire", v.get("chance", 0))
+                 + 0.10 * v.get("career", 50) + SCHEDULE_PTS.get(v.get("schedule"), 6) + (5 if fresh else 2))
+
+
 def passes(check: dict | None, min_chance: int = 40) -> bool:
-    """Relevant, realistic on skills, and not explicitly closed to people who need a visa."""
-    return bool(check) and bool(check.get("keep")) and check.get("chance", 0) >= min_chance and check.get("visa") != "blocked"
+    """Relevant, realistic on skills, and none of the hard rules broken (eligibility, TND / Tunisian employer)."""
+    if not check or not check.get("keep") or check.get("chance", 0) < min_chance or check.get("visa") == "blocked":
+        return False
+    if check.get("v", 0) >= 3 and (check.get("geo") == "rejected" or str(check.get("currency", "")).upper() == "TND"
+                                   or check.get("employer") == "tunisian"):
+        return False
+    return True
 
 
 if __name__ == "__main__":  # quick manual test: python -m agent.screen

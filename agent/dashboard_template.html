@@ -431,7 +431,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
           <div class="results-head">
             <input type="search" id="q" placeholder="Search title, company, skill, country…">
             <select id="sort">
-              <option value="fit">Best fit for me</option><option value="score">Best match score</option><option value="found">Newest</option>
+              <option value="fit">Top priority for me</option><option value="score">Best match score</option><option value="found">Newest</option>
               <option value="ats">Highest ATS</option><option value="deadline">Deadline soonest</option>
             </select>
           </div>
@@ -676,7 +676,7 @@ function init(){
   track = store("track") || {};
   addGhosts();
   F = Object.assign({...DEFAULT_F}, store("filters") || {});
-  if(store("filtersV") !== 6){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 6); }
+  if(store("filtersV") !== 7){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 7); }
   muted = store("muted") || [];
   const cache = store("aiCache2") || {};
   L().forEach(r => { if(!r.ai && cache[r.id]) r.ai = cache[r.id]; });
@@ -816,10 +816,9 @@ document.addEventListener("click", e => { if(!e.target.closest("#filters")) docu
 document.addEventListener("keydown", e => { if(e.key === "Escape") document.querySelectorAll("#filters details[open]").forEach(d => d.open = false); });
 /* Categories are grouped so Discover stays readable: pick a group, then (optionally) one category inside it. */
 const CAT_GROUPS = [
-  ["tunisia", "🇹🇳 Tunisia", /tunisia/i],
-  ["jobs", "💼 Jobs & internships", /job|intern|research|finance|technical|also fits|alternance/i],
-  ["support", "🎧 Support & back office", /customer support|back office/i],
-  ["earn", "💵 Earn fast", /contract|freelance|part-time/i],
+  ["ops", "💳 Fintech, support & ops", /fintech|technical & product support|customer success|business & tech|qa & testing/i],
+  ["ai", "🤖 AI, data & engineering", /AI|LLM|data & analytics|software|research assistant/i],
+  ["earn", "💵 Earn fast", /AI training|freelance|contract|part-time/i],
   ["programs", "🎓 Programs & scholarships", /study|scholarship|fellowship|exchange/i],
 ];
 const groupOf = c => (CAT_GROUPS.find(([, , re]) => re.test(c)) || CAT_GROUPS[0])[0];
@@ -852,6 +851,11 @@ function topBadges(r, n = 5){
 function badges(r){
   const b = [];
   if(r.check) b.push(`<span class="bd ${r.check.chance>=70?"good":r.check.chance>=50?"acc":"warn"}" title="${esc(r.check.why||"")}">🤖 ${r.check.chance}% chance</span>`);
+  const GEO = {tunisia:["good","✅ Open to Tunisia"], worldwide:["good","🌍 Remote worldwide"], region:["good","🌍 Remote, region incl. Tunisia"], unverified:["warn","❔ Eligibility unverified"]};
+  if(r.check && GEO[r.check.geo]) b.push(`<span class="bd ${GEO[r.check.geo][0]}">${GEO[r.check.geo][1]}</span>`);
+  if(r.check && r.check.salary) b.push(`<span class="bd good">💰 ${esc(r.check.salary)}</span>`);
+  else if(r.check && ["EUR","USD"].includes(r.check.currency)) b.push(`<span class="bd good">💵 Paid in ${r.check.currency}</span>`);
+  if(r.check && ["night","shifts"].includes(r.check.schedule)) b.push(`<span class="bd warn">🌙 ${r.check.schedule==="night"?"Night shifts":"Rotating shifts"}</span>`);
   if(r.check && r.check.visa==="offered") b.push(`<span class="bd good">🛂 Sponsorship offered</span>`);
   if(r.check && r.check.visa==="needed") b.push(`<span class="bd warn">🛂 Visa needed</span>`);
   if(r.fit) b.push(`<span class="bd ${r.fit==="Excellent"?"good":r.fit==="Very good"?"acc":"warn"}">🎯 ${esc(r.fit)} fit</span>`);
@@ -876,7 +880,7 @@ function badges(r){
 function renderCards(){
   const sort = $("#sort").value;
   const rows = L().filter(r => match(r)).sort((a,b) =>
-    sort === "fit" ? (((b.check||{}).chance||0) - ((a.check||{}).chance||0)) || ((FITRANK[b.fit]||0) - (FITRANK[a.fit]||0)) || (b.tunisia==="yes") - (a.tunisia==="yes") || b.score - a.score :
+    sort === "fit" ? (prio(b) - prio(a)) || (((b.check||{}).chance||0) - ((a.check||{}).chance||0)) || ((FITRANK[b.fit]||0) - (FITRANK[a.fit]||0)) || (b.tunisia==="yes") - (a.tunisia==="yes") || b.score - a.score :
     sort === "found" ? b.found.localeCompare(a.found) : sort === "ats" ? b.ats - a.ats :
     sort === "deadline" ? ((days(a.deadline) ?? 999) < 0 ? 999 : (days(a.deadline) ?? 999)) - ((days(b.deadline) ?? 999) < 0 ? 999 : (days(b.deadline) ?? 999)) : b.score - a.score);
 
@@ -1251,8 +1255,10 @@ function swipeQueue(){
     .sort((a,b) => swipeRank(b) - swipeRank(a) || (b.score - a.score));
 }
 // jobs, internships, alternance first; free community events last
-function swipeRank(r){ const c = (r.check||{}).chance||0; return c + (r.kind === "event" ? -25 : 0) + (/\b(course|certificate|certification|webinar)\b/i.test(r.title) ? -30 : 0) + (/Alternance/.test(r.category) ? 10 : 0)
-  + (/Contract & freelance|Part-time/.test(r.category) ? 15 : 0) + (r.kind === "internship" && r.paid === "paid" ? 8 : 0); }
+// priority (out of 100) agreed with Dorra: eligibility 25, EUR/USD 20, skills 20, hiring odds 10, career 10, schedule 10, freshness 5
+function prio(r){ const c = r.check || {}; return c.priority ?? Math.round((c.chance||0) * 0.6); }
+function swipeRank(r){ const c = prio(r); return c + (r.kind === "event" ? -25 : 0) + (/\b(course|certificate|certification|webinar)\b/i.test(r.title) ? -30 : 0) + 0
+  + (/AI training/.test(r.category) ? 5 : 0) + (r.kind === "internship" && r.paid === "paid" ? 8 : 0); }
 function swipeCardHTML(r, back){
   const c = r.check || {}, ai = r.ai || {};
   const dl = days(r.deadline);

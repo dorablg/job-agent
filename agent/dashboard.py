@@ -28,7 +28,8 @@ def enabled() -> bool:
 
 
 # Categories that were renamed in config.yaml: stored listings move to the new name automatically.
-RENAMED = {"⚙️ Tech support, back office & ticketing": "⚙️ Technical support, ops & QA"}
+RENAMED = {"⚙️ Tech support, back office & ticketing": "🛠️ Technical & product support",
+           "⚙️ Technical support, ops & QA": "🛠️ Technical & product support"}
 
 
 def load() -> dict[str, dict]:

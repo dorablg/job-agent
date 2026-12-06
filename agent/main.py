@@ -55,8 +55,13 @@ def now_iso() -> str:
 
 
 # ---------------------------------------------------------------- seen-state (no duplicate alerts)
+# Raise when the matching rules change a lot: every posting is looked at again (old "not a match" verdicts are forgotten).
+RULES = "9999-rules-2026-12-06"   # stored as a value that never expires in save_seen
+
+
 def load_seen() -> dict:
-    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    seen = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    return seen if seen.get("_rules") == RULES else {"_rules": RULES}
 
 
 def save_seen(seen: dict) -> None:
@@ -130,7 +135,7 @@ def screen_new(matches: list[Job], cfg: dict) -> tuple[list[Job], list[Job]]:
         j.check = verdicts.get(j.id)
     dropped = [j for j in matches if j.check is not None and not screen.passes(j.check)]
     kept = [j for j in matches if j.check is None or screen.passes(j.check)]
-    kept.sort(key=lambda j: ((j.check or {}).get("chance", 0), j.score), reverse=True)
+    kept.sort(key=lambda j: (rank(j.check), j.score), reverse=True)
     print(f"AI screening: {len(verdicts)} checked, {len(dropped)} dropped as irrelevant or out of reach")
     return kept, dropped
 
@@ -162,6 +167,37 @@ def send_alerts(top: list[Job], cv_text: str, cfg: dict, send: bool) -> tuple[di
     return tailored, delivered
 
 
+def rank(check: dict | None) -> float:
+    """Sort key: the agreed priority score (eligibility, EUR/USD, skills, hiring odds, career, schedule), or the
+    skills chance for listings screened before it existed."""
+    c = check or {}
+    return c.get("priority", c.get("chance", 0) * 0.6)
+
+
+def recategorize(listings: dict, cv_text: str, cfg: dict) -> int:
+    """Runs every stored listing through today's rules again (categories, eligibility from Tunisia, exclusions), so
+    the board always follows config.yaml. Removes the ones that no longer match; keeps AI verdicts and apply kits."""
+    removed = 0
+    for k, r in list(listings.items()):
+        if str(r.get("source", "")).startswith("Curated"):
+            continue
+        posted = None
+        try:
+            posted = datetime.fromisoformat(r["posted"]) if r.get("posted") else None
+        except ValueError:
+            pass
+        j = Job(id=k, title=r.get("title", ""), company=r.get("company", ""), url=r.get("url", ""),
+                description=r.get("description", ""), location=r.get("location", ""), source=r.get("source", ""),
+                kind=r.get("kind", "job"), work_mode=r.get("mode", "unknown"), posted=posted, salary=r.get("salary", ""))
+        got = score_jobs([j], cv_text, {**cfg, "filters": {**cfg.get("filters", {}), "max_age_days": 3650}})
+        if not got:
+            del listings[k]
+            removed += 1
+        else:
+            r.update(category=got[0].category, score=got[0].score, fit=got[0].fit)
+    return removed
+
+
 def backfill_screening(listings: dict, cfg: dict) -> None:
     """Screens older listings never checked, or checked with older rules (screen.VERSION); removes the ones that
     don't fit. A listing the AI could not judge this run keeps its old verdict."""
@@ -187,7 +223,7 @@ def backfill_kits(listings: dict, cv_text: str, cfg: dict) -> None:
         return
     have = {dashboard._dupe_key(r) for r in listings.values() if "ai" in r}
     todo = sorted((r for r in listings.values() if "ai" not in r and r.get("check") and r.get("kind") != "event"),
-                  key=lambda r: ((r.get("check") or {}).get("chance", 0), FIT_RANK.get(r.get("fit"), 0)), reverse=True)
+                  key=lambda r: (rank(r.get("check")), FIT_RANK.get(r.get("fit"), 0)), reverse=True)
     picked, keys = [], set(have)
     for r in todo:
         k = dashboard._dupe_key(r)
@@ -322,6 +358,7 @@ def run(dry: bool = False) -> int:
             listings = dashboard.load()
             for j in curated + matches:  # every match goes on the website, even beyond the Telegram limit
                 dashboard.upsert(listings, dashboard.record(j, tailored.get(j.id)))
+            print(f"Re-checked the board against today's rules: {recategorize(listings, cv_text, cfg)} no longer fit")
             backfill_screening(listings, cfg)
             backfill_kits(listings, cv_text, cfg)
             print(f"Removed {prune(listings, cfg, today)} expired or closed listings, "

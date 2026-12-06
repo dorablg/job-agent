@@ -252,7 +252,9 @@ def workable(_terms, searches: list[dict] | None = None) -> list[Job]:
     """Workable's job search. Each search: {location, workplace (optional), queries}.
     Tunisia searches keep only remote jobs open in Tunisia; London/Italy keep jobs located there."""
     out, seen = [], set()
-    pairs = [(srch, q) for srch in searches or [] for q in srch.get("queries", [])]
+    def flat(v):  # config lists may reuse another list (*name), which YAML nests
+        return [y for x in v or [] for y in (flat(x) if isinstance(x, list) else [x])]
+    pairs = [(srch, q) for srch in searches or [] for q in dict.fromkeys(flat(srch.get("queries")))]
     if len(pairs) > WORKABLE_PER_RUN:  # rotate: a different slice every 3-hour run, everything covered within a day
         slot = int(datetime.now(UTC).timestamp() // (3 * 3600))
         start = (slot * WORKABLE_PER_RUN) % len(pairs)
@@ -345,6 +347,12 @@ def company_boards(_terms, boards: dict | None = None) -> list[Job]:
                          ", ".join(x for x in (j.get("location"), j.get("country"), "Remote" if j.get("remote") else "") if x),
                          clean((j.get("description") or "") + "\n" + (j.get("requirements") or "")), j.get("created_at"))
                         for j in data.get("offers", [])]
+            elif ats == "workable":
+                data = _get(f"https://apply.workable.com/api/v1/widget/accounts/{company}")
+                rows = [(j.get("shortcode", ""), j["title"], j.get("url") or j.get("shortlink", ""),
+                         ", ".join(x for x in (j.get("city"), j.get("country"), "Remote" if j.get("telecommuting") else "") if x),
+                         f"{j['title']} at {data.get('name', company)}. {j.get('employment_type') or ''}",
+                         j.get("published_on") or j.get("created_at")) for j in data.get("jobs", [])]
             else:  # ashby
                 data = _get(f"https://api.ashbyhq.com/posting-api/job-board/{company}")
                 rows = [(j["id"], j["title"], j.get("jobUrl", ""),
@@ -363,7 +371,10 @@ def company_boards(_terms, boards: dict | None = None) -> list[Job]:
         LIVE_IDS.update(f"{ats}-{company}-{r[0]}" for r in rows)
         name = {"trading212": "Trading 212", "complyadvantage": "ComplyAdvantage", "gocardless": "GoCardless",
                 "oaknorth": "OakNorth", "truelayer": "TrueLayer", "elevenlabs": "ElevenLabs", "sumup": "SumUp",
-                "9fin": "9fin"}.get(company, company.title())
+                "9fin": "9fin", "weloglobal": "Welo Global", "checkout.com": "Checkout.com", "lemfi": "LemFi",
+                "seon": "SEON", "openai": "OpenAI", "n8n": "n8n", "langchain": "LangChain", "grafanalabs": "Grafana Labs",
+                "huggingface": "Hugging Face", "5ca": "5CA", "helpscout": "Help Scout", "gitlab": "GitLab",
+                "deepgram": "Deepgram", "posthog": "PostHog"}.get(company, company.title())
         for jid, title, url, location, desc, posted in rows:
             if not FOCUS_LOC.search(location or ""):
                 continue
@@ -870,6 +881,69 @@ def rss(feeds: list[str]) -> list[Job]:
     return out
 
 
+REMJOBS_ROLES = ["customer-support", "operations", "finance-legal", "data", "ai-machine-learning", "software-engineering"]
+
+
+def remjobs(_terms, opts: dict | None = None) -> list[Job]:
+    """RemJobs: remote roles read from employers' own career pages that someone living in Tunisia can apply to
+    (open worldwide, to a region that includes Tunisia, or naming Tunisia). Title-level data only (no description):
+    the AI check judges the rest, and the link opens the job page with the employer's apply link."""
+    o = opts or {}
+    pages = int(o.get("pages", 3))
+    params = [dict(country="TN", workplace="remote", role=r, seniority=sen, page=p)
+              for r in o.get("roles", REMJOBS_ROLES) for sen in o.get("seniority", ["entry", "internship", "mid"])
+              for p in range(1, pages + 1)]
+    params += [dict(country="TN", workplace="remote", q=q, page=1) for q in o.get("queries", [])]
+
+    def one(pr):
+        try:
+            return _get("https://www.remjobs.works/api/jobs", params=pr, timeout=(10, 20)).get("rows", [])
+        except Exception:
+            return []
+
+    out, seen = [], set()
+    for rows in pmap(one, params, workers=4):
+        for r in rows:
+            if r.get("id") in seen or r.get("closed"):
+                continue
+            seen.add(r.get("id"))
+            co = r.get("company") or {}
+            slug = re.sub(r"[^a-z0-9]+", "-", r["title"].lower()).strip("-")
+            regions = ", ".join(r.get("regions") or [])
+            where = {"worldwide": "Worldwide", "middle-east-africa": "Middle East & Africa", "europe": "Europe (EMEA)"}
+            loc = ", ".join(where.get(x, x) for x in r.get("regions") or []) or "Remote"
+            if r.get("cc") == "TN":
+                loc = "Tunisia (remote)"
+            sal = r.get("salary") or {}
+            pay = ""
+            if isinstance(sal, dict) and (sal.get("min") or sal.get("max")):
+                pay = f"{sal.get('currency', '')} {sal.get('min') or ''}-{sal.get('max') or ''} {sal.get('period', '')}".strip()
+            posted = None
+            if isinstance(r.get("posted"), (int, float)) and r["posted"] > 10000:  # days since 1970
+                posted = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(days=int(r["posted"]))
+            out.append(Job(
+                id=f"remjobs-{r['id']}", title=r["title"], company=co.get("name", ""),
+                url=f"https://www.remjobs.works/job/{co.get('slug', '')}/{slug}-{r['id']}",
+                description=(f"{r['title']} at {co.get('name', '')}. Remote, open to people in Tunisia "
+                             f"(RemJobs: {regions or 'country'}). Seniority: {r.get('seniority', '')}. "
+                             f"Type: {r.get('type', '')}. Team: {r.get('role', '')}. Skills: {', '.join(map(str, r.get('skills') or []))}."),
+                location=loc, source="RemJobs", kind="internship" if r.get("seniority") == "internship" else "job",
+                work_mode="remote", posted=posted, salary=pay))
+    return out
+
+
+def workingnomads(_terms) -> list[Job]:
+    """Working Nomads' public feed of remote jobs (with descriptions and the regions each one is open to)."""
+    out = []
+    for j in _get("https://www.workingnomads.com/api/exposed_jobs/") or []:
+        out.append(Job(
+            id="workingnomads-" + (re.findall(r"\d+", j.get("url", "")) or [j.get("title", "")])[-1], title=j.get("title", ""), company=j.get("company_name", ""),
+            url=j.get("url", ""), description=clean(j.get("description", "")), location=j.get("location") or "Remote",
+            source="Working Nomads", kind=detect_kind(j.get("title", ""), ""), work_mode="remote",
+            posted=_dt(j.get("pub_date")), tags=[t for t in (j.get("tags") or "").split(",") if t]))
+    return out
+
+
 SOURCES = {
     "alignerr": alignerr,
     "jooble": jooble,
@@ -888,6 +962,8 @@ SOURCES = {
     "arbeitnow": arbeitnow,
     "jobicy": jobicy,
     "himalayas": himalayas,
+    "remjobs": remjobs,
+    "workingnomads": workingnomads,
 }
 
 
@@ -921,7 +997,7 @@ def fetch_all(cfg: dict, log=print) -> list[Job]:
              "jobs_ac_uk": cfg.get("jobs_ac_uk_queries"), "wp_search": cfg.get("opportunity_search"),
              "adzuna": cfg.get("adzuna"), "devpost": cfg.get("devpost"), "curated": cfg.get("curated"),
              "gdg_events": cfg.get("gdg_events"), "alignerr": cfg.get("alignerr"), "jooble": cfg.get("jooble"),
-             "reed": cfg.get("reed"), "keejob": cfg.get("keejob")}
+             "reed": cfg.get("reed"), "keejob": cfg.get("keejob"), "remjobs": cfg.get("remjobs")}
     names = [n for n in cfg.get("sources", list(SOURCES)) if n in SOURCES]
     feeds = list(cfg.get("rss_feeds", []))
 

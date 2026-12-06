@@ -22,18 +22,7 @@ profile: ""
 #                   (internships always say you're a student)
 # (lists written as *name reuse the word lists defined just below)
 # ---------------------------------------------------------------------------------------------
-focus_places: &focus [london, united kingdom, uk, england, scotland, wales, cambridge, oxford, manchester, edinburgh,
-  bristol, leeds, birmingham, italy, italia, milan, milano, rome, roma, turin, torino, bologna, florence, firenze, naples,
-  padua, pisa, trento, genoa, verona, bergamo,
-  # rest of Europe (English-speaking roles; postings needing a language you don't speak are skipped)
-  europe, emea, germany, berlin, munich, hamburg, frankfurt, cologne, netherlands, amsterdam, rotterdam, utrecht, eindhoven,
-  the hague, ireland, dublin, cork, spain, madrid, barcelona, valencia, belgium, brussels, antwerp, ghent, switzerland,
-  zurich, geneva, lausanne, basel, austria, vienna, portugal, lisbon, porto, sweden, stockholm, denmark, copenhagen,
-  finland, helsinki, norway, oslo, estonia, tallinn, luxembourg, poland, warsaw, krakow, czech, prague, malta, cyprus,
-  greece, athens, lithuania, vilnius, latvia, riga,
-  # Gulf / Middle East
-  uae, united arab emirates, dubai, abu dhabi, qatar, doha, saudi arabia, riyadh, jeddah, bahrain, manama, kuwait,
-  oman, muscat]
+focus_places: &focus [remote, anywhere, worldwide, global, emea, africa, mena, middle east, tunisia, tunisie]
 
 titles_ai: &ai [machine learning, ml, artificial intelligence, ai, deep learning, data scientist, data science, nlp, llm,
   generative ai, computer vision, ai engineer, ml engineer, mlops, applied scientist, research engineer, ai developer,
@@ -79,310 +68,224 @@ categories:
     must_any: [__curated_only__]
     student: true
 
-  # Tunisia: jobs and internships you can combine with your engineering studies (on-site in Sousse, hybrid or remote).
-  # Internships / PFE / stage are written as a student; jobs follow the job rule.
-  - name: "🇹🇳 Tunisia (hybrid, remote, on-site, PFE)"
+  # ---------------------------------------------------------------------------------------------
+  # REMOTE JOBS FOR FOREIGN EMPLOYERS, PAID IN EUR / USD, THAT YOU CAN DO FROM TUNISIA (Dec 2026 plan, with ChatGPT).
+  # Categories A-J. Every one is remote-only and must not be closed to Tunisia; the AI check then confirms the
+  # eligibility (Tunisia / worldwide / region), the currency, the schedule and that the employer is not Tunisian.
+  # ---------------------------------------------------------------------------------------------
+
+  # A. Fintech, payments & financial operations (very high): your PayPal disputes / investigations experience
+  - name: "💳 Fintech, payments & risk ops"
     kinds: [job, internship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: [tunisia, tunisie, tunis, sousse, sfax, monastir, ariana, ben arous, nabeul, hammamet, bizerte, manouba,
-      lac, charguia, technopole, novation city, kairouan, mahdia, la marsa, el ghazala, ghazela]
-    student: false
-    bonus: 35
-    match_in: title
-    tiers:
-      Excellent: [*ai, *data, data analyst, data scientist, data engineer, ingénieur data, ingénieur ia, ingénieur machine learning,
-        stage pfe, pfe, projet de fin d'études, projet de fin d'etudes, stagiaire data, stagiaire ia, stage data, stage ia,
-        développeur python, developpeur python, python, fintech, monétique, monetique, paiement, fraude, fraud, kyc, aml]
-      Very good: [*ops, *fin, développeur, developpeur, developer, ingénieur logiciel, ingénieur développement, ingénieur informatique,
-        software engineer, full stack, fullstack, backend, back-end, frontend, front-end, devops, cloud, qa, testeur, test engineer,
-        support technique, support informatique, support applicatif, helpdesk, business analyst, analyste, consultant junior,
-        consultant fonctionnel, sivp, stagiaire, stage, alternance]
-      Good: [informatique, product owner, scrum master, power bi, bi, système d'information, systeme d'information, erp]
-    exclude_title: [commercial, commerciale, vente, vendeur, comptable, comptabilité, maintenance, électrique, electrique,
-      électricien, mécanique, mecanique, chantier, génie civil, genie civil, btp, chauffeur, magasinier, ouvrier, infirmier,
-      médecin, pharmacien, juriste, ressources humaines, rh, marketing, call center, centre d'appel, téléconseiller,
-      teleconseiller, téléopérateur, teleoperateur, conseiller client, agent, technicien, production, qualité, qualite,
-      logistique, achat, acheteur, industrialisation, process, méthodes, methodes, hse, sécurité, securite,
-      hydraulique, travaux, mqes, automatisme, industrielle, cnd, contenu, créateur, createur, génie, genie, structure,
-      électronique, electronique, mécatronique, mecatronique, électromécanique, inspection, iqc, chimie, agronome,
-      confirmé, confirmée, confirme, expérimenté, experimente, chef de projet senior, pharmacist, pharmacien, dentiste,
-      graphisme, graphiste, designer, motion, mkt, business developer, assistante, assistant de direction, secrétaire]
-    boost_any: [data, ia, ai, python, machine learning, fintech, banque, bank, paiement, payment, hybride, hybrid, télétravail,
-      remote, sousse, stage, pfe, junior, débutant, debutant, english, anglais]
-
-  # Alternance / apprenticeship / work-study: work part of the week while studying (France mainly; English
-  # "working student" roles in Germany / Netherlands). You are presented as a student.
-  - name: "🎓💼 Alternance & work-study"
-    kinds: [job, internship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: [france, paris, lyon, lille, toulouse, marseille, nantes, bordeaux, rennes, montpellier, nice, sophia antipolis,
-      strasbourg, grenoble, ile-de-france, île-de-france, la defense, la défense, *focus]
-    remote_ok: [yes, check]
-    student: true
-    bonus: 40
-    match_in: title
-    tiers:
-      Excellent: [alternance data, alternance ia, alternance intelligence artificielle, alternance machine learning,
-        alternance data scientist, alternance data analyst, alternance data engineer, alternance développeur,
-        alternance developpeur, alternance fintech, alternance support, alternance cybersécurité, alternance cloud,
-        apprenti data, apprentie data, apprenti ia, apprenti développeur, apprentissage data, apprentissage ia,
-        working student ai, working student data, working student machine learning, werkstudent data,
-        werkstudent ai, werkstudent machine learning, work-study data, work study data]
-      Very good: [alternance, alternant, alternante, apprenti, apprentie, apprentissage, contrat pro,
-        contrat de professionnalisation, contrat d'apprentissage, work-study, work study, working student,
-        werkstudent, dual study, degree apprenticeship]
-    exclude_title: [cuisine, boulanger, coiffure, vente, vendeur, vendeuse, commercial, commerciale, comptable,
-      comptabilité, rh, ressources humaines, btp, maçon, électricien, plombier, mécanicien, logistique, cariste,
-      esthéticienne, pharmacie, assistant(e) de direction, immobilier]
-    boost_any: [data, ia, intelligence artificielle, machine learning, python, sql, développeur, developpeur, fintech,
-      banque, paiement, support, cloud, cybersécurité, master, bac+5, ingénieur, ingenieur, école, ecole]
-
-  # Research labs, AI/ML/DL internships and AI startups: you are presented as a student
-  - name: "🔬 AI research & startups"
-    kinds: [internship, job]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    student: true
-    bonus: 15
-    match_in: title
-    tiers:
-      Excellent: [research assistant, research intern, research internship, ai intern, ai internship, machine learning intern,
-        ml intern, deep learning intern, data science intern, nlp intern, computer vision intern, applied scientist intern,
-        student researcher, research engineer intern, junior ai research, ml research intern, junior research, graduate research,
-        ai residency, ai resident, machine learning internship, ai research intern, working student ai,
-        working student machine learning, werkstudent ai, thesis ai, ai engineer intern, ml engineer intern]
-      Very good: [junior machine learning, graduate machine learning, junior ml, junior ai engineer, junior data scientist,
-        graduate data scientist, research software engineer, machine learning engineer intern, data scientist intern,
-        ai/ml intern, ml/ai intern, junior deep learning, junior nlp, junior computer vision, junior applied scientist,
-        associate machine learning, associate data scientist, entry level machine learning, entry-level ai]
-      Good: [data scientist, machine learning engineer, ml engineer, ai engineer, research engineer, applied scientist,
-        applied ai, ai developer, llm engineer, nlp engineer, computer vision engineer, deep learning engineer,
-        ai software engineer, ml/nlp engineer, ai data scientist, ai research engineer, research scientist intern,
-        mlops engineer, prompt engineer, generative ai engineer]
-    require_any: [machine learning, deep learning, artificial intelligence, ai, neural, nlp, llm, computer vision,
-      data science, reinforcement learning, generative, large language model, predictive]
-    require_min: 2   # the AI/ML topic must be clearly stated (at least 2 different terms)
-    exclude_title: [postdoc, postdoctoral, lecturer, professor, research fellow, research associate, studentship, reader,
-      faculty, security, defence, defense, sales, recruiter, marketing, mts, member of technical staff, partner, architect,
-      cfd, mechanical, civil, wind, structural, chemical, hydrodynamic, clinical trial]
-    boost_any: [startup, start-up, seed, series a, early-stage, founding, student, undergraduate, bachelor, summer,
-      internship, visa sponsorship, sponsorship, ktp, python, pytorch, tensorflow, lstm, time series, predictive maintenance,
-      forecasting, junior, graduate, entry level]
-
-  # Machine learning, data and quant work applied to finance / fintech / banking / insurance
-  - name: "💹 AI & data in finance"
-    kinds: [internship, job]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    student: false
-    bonus: 18
-    match_in: title
-    tiers:
-      Excellent: [fraud data scientist, fraud analyst, fraud machine learning, risk data scientist, credit risk analyst,
-        credit risk modelling, quantitative analyst, quantitative researcher, quant analyst, quant researcher,
-        quantitative research intern, financial data analyst, financial data scientist, ml engineer, machine learning,
-        data scientist, ai engineer, ai, deep learning, risk analytics, fraud analytics, aml analyst, transaction monitoring]
-      Very good: [*data, risk analyst, fraud, financial crime, kyc analyst, compliance analyst, pricing analyst,
-        trading operations, payments operations, payment operations]
-      Good: [insights analyst, operations analyst, operations associate, data analyst]
-    require_any: *finance
-    require_min: 2   # clearly a finance / fintech employer or product
-    exclude_title: [sales, account executive, account manager, business development, recruiter, marketing, accountant,
-      auditor, tax, legal, lawyer, solicitor, actuarial, underwriter, payroll, bookkeeper, collections agent]
-    boost_any: [machine learning, ai, python, sql, fraud, risk, fintech, payments, junior, graduate, entry level,
-      associate, internship, visa sponsorship, sponsorship, french, arabic]
-
-  # Technical operations, production / application support, implementation, QA, IT ops
-  - name: "⚙️ Technical support, ops & QA"
-    kinds: [job, internship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    student: false
-    bonus: 10
-    match_in: title
-    tiers:
-      Excellent: [back office, back-office, backoffice, service desk, help desk, helpdesk, ticketing, zendesk,
-        freshdesk, jira service, it service desk, case handler, case management, operations support, support operations,
-        technical customer support, technical support analyst, customer support engineer, l1 support, l2 support,
-        1st line support, 2nd line support, first line support, second line support,
-        technical operations, tech ops, production support, application support, platform operations,
-        payment operations engineer, operations engineer, data operations, ml operations, ai operations,
-        implementation engineer, integration specialist, integration engineer, technical support engineer,
-        technical support specialist, saas support, product support specialist]
-      Very good: [technical support, product support, support engineer, it operations, it support, service desk,
-        help desk, implementation specialist, onboarding specialist, technical specialist, technical analyst,
-        solutions analyst, systems analyst, qa analyst, quality assurance analyst, test analyst, noc]
-      Good: [operations analyst, operations associate, operations specialist, client operations, technical account]
-    exclude_title: [sales, account executive, account manager, business development, recruiter, marketing, nurse,
-      clinical, driver, warehouse, mechanical, electrical, civil, construction, plant, field service, hvac, facilities,
-      maintenance technician, security officer, defence, defense]
-    boost_any: [fintech, payments, saas, api, sql, python, linux, docker, aws, cloud, ai, junior, graduate, entry level,
-      associate, french, arabic, bilingual, visa sponsorship, sponsorship]
-
-  # Customer support & back office you can do from Tunisia (remote, or on-site / hybrid in Tunisia), only at
-  # fintech, payments, SaaS, AI, gaming or tech companies: your PayPal experience + French / Arabic / English count here.
-  - name: "🎧 Customer support & back office (fintech, tech, remote)"
-    kinds: [job, internship]
-    work_modes: [remote, hybrid, onsite, unknown]
-    locations_any: [tunisia, tunisie, tunis, sousse, sfax, monastir, ariana, ben arous, nabeul, hammamet, bizerte, manouba,
-      lac, charguia, technopole, novation city, kairouan, mahdia, la marsa, el ghazala, ghazela]
-    remote_ok: [yes, check]
-    student: false
-    bonus: 12
-    match_in: title
-    tiers:
-      Excellent: [payments support, payment support, payments specialist, disputes, dispute, chargeback, chargebacks,
-        fraud, kyc, aml, trust and safety, trust & safety, merchant support, merchant operations, account review,
-        risk operations, escalations, escalation specialist, back office, back-office, backoffice, customer success,
-        tier 2, l2 support, technical customer support, billing support, payments operations]
-      Very good: [customer support, customer service, customer experience, customer care, client support, user support,
-        player support, member support, support specialist, support associate, support representative, support advisor,
-        support agent, chat support, email support, bilingual, french speaking, arabic speaking, multilingual,
-        french-speaking, arabic-speaking, operations associate, operations specialist, case handler, case manager,
-        chargé de clientèle, chargée de clientèle, conseiller clientèle, conseillère clientèle, service client,
-        relation client, support client, gestionnaire back office, gestionnaire back-office]
-      Good: [data entry, data quality, content review, content reviewer, moderator, community support, helpdesk agent]
-    require_any: [fintech, payment, payments, bank, banking, card, wallet, crypto, saas, software, app, platform, tech,
-      technology, ai, artificial intelligence, gaming, game, e-commerce, ecommerce, marketplace, api, digital, startup,
-      product, online, cloud, telecom, internet, subscription, paypal, stripe]
-    require_min: 1
-    exclude_title: [sales, telesales, télévente, televente, vente, vendeur, commercial, commerciale, prospection,
-      cold caller, cold calling, outbound, appointment setter, lead generation, collections, collector, recouvrement,
-      debt, insurance sales, retail, store, cashier, receptionist, front desk, concierge, hotel, restaurant, hospitality,
-      healthcare, patient, medical, pharmacy, dental, driver, warehouse, senior, lead, manager, supervisor,
-      team leader, chef d'équipe, superviseur, night shift]
-    boost_any: [fintech, payments, paypal, stripe, disputes, chargeback, fraud, kyc, saas, ai, french, arabic, english,
-      bilingual, trilingual, remote, worldwide, emea, africa, tunisia, usd, eur, full-time, full time, zendesk,
-      salesforce, intercom, freshdesk, crm, ticketing]
-
-  - name: "🎓 Internship (UK, Italy, Europe, Gulf)"
-    kinds: [internship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    match_in: title
-    tiers:
-      Excellent: [*ai, *fin, *data]
-      Very good: [*sup, *ops, fintech, product analyst, business analyst]
-      Good: [operations, software, research]
-    student: true
-    boost_any: [fintech, payments, ai, machine learning, data, python, sql, visa sponsorship, sponsorship, graduate,
-      summer, paid, salary, stipend]
-
-  - name: "🏢 Job (UK, Italy, Europe, Gulf)"
-    kinds: [job]
-    work_modes: [onsite, hybrid, unknown]
-    locations_any: *focus
-    match_in: title
-    tiers:
-      Excellent: [*fin, junior data analyst, data analyst, graduate data, graduate analyst, junior data scientist,
-        ai trainer, ai operations]
-      Very good: [*sup, *ai, *data]
-      Good: [operations analyst, operations associate, business analyst, graduate scheme, graduate programme]
-    student: false
-    exclude_title: [sales, account executive, account manager, business development, recruiter, marketing,
-      nurse, clinical, driver, warehouse, chef, architect, legal counsel, lawyer, solicitor, accountant, security,
-      hygiene, retail, store, hospitality, construction, surveyor, teacher, care assistant, pharmac,
-      actuarial, underwriter, cyber, network, devops, sre, embedded, hardware, defence, defense]
-    boost_any: [junior, graduate, entry level, entry-level, associate, trainee, fintech, payments, french, arabic,
-      english, visa sponsorship, sponsorship, python, sql, ai, machine learning]
-
-  # Remote: everything except jobs that clearly exclude Tunisia (unclear ones are shown with ❔)
-  - name: "🏠 Remote job"
-    kinds: [job, internship]
-    work_modes: [remote]
+    work_modes: [remote, unknown]
     tunisia_ok: [yes, check]
-    student: false
-    match_in: title
-    tiers:
-      Excellent: [*fin, technical support engineer, technical support analyst, application support, production support,
-        transaction operations, service desk analyst, technical operations, junior data analyst, data analyst,
-        ai trainer, ai tutor, ai evaluator, llm evaluator, prompt engineer, ai data specialist, junior machine learning,
-        junior data scientist, junior ai engineer]
-      Very good: [technical customer success, quality assurance analyst, qa analyst, *ai, *data, *ops]
-      Good: [implementation, onboarding specialist, client delivery operations, client operations, operations associate,
-        operations specialist, back office]
-    exclude_title: [sales, account executive, clinical, nurse, psycholog, counsellor, driver, warehouse, maximo,
-      engineer ii, architect, cad, cfd, mechanical, civil, chemical, electrical, simulation, appointment setter,
-      cold caller, telemarketing, recruiter]
-    boost_any: [fintech, payments, payment, paypal, banking, saas, api, french, bilingual, emea, tunisia, africa,
-      usd, eur, part-time, part time, contract, worldwide, anywhere, ai, machine learning, python]
-
-  # Roles you didn't ask for but that fit your mix of CS + AI + PayPal fintech operations + languages
-  - name: "💡 Also fits you"
-    kinds: [job, internship]
-    work_modes: [onsite, hybrid, remote, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    student: false
-    bonus: 8
-    match_in: title
-    tiers:
-      Excellent: [technology consultant, tech consultant, ai consultant, data consultant, digital consultant,
-        graduate consultant, junior consultant, associate consultant, analyst consultant, consulting analyst,
-        business technology analyst, digital transformation analyst, ai transformation, solutions engineer,
-        sales engineer, pre-sales engineer, presales engineer, solutions consultant, customer success engineer,
-        technical account manager, product operations, product analyst, business analyst, process analyst,
-        automation analyst, rpa developer, trust and safety analyst, trust & safety analyst, risk and controls analyst,
-        regtech, payments analyst, payments solutions, merchant onboarding, partner operations, ai product analyst,
-        prompt engineer, ai solutions]
-      Very good: [solutions analyst, implementation consultant, functional consultant, crm analyst,
-        salesforce analyst, operations analyst, program coordinator, programme coordinator, project coordinator,
-        developer advocate,
-        french speaking analyst, arabic speaking analyst, bilingual analyst, quality analyst, compliance associate]
-    exclude_title: [sales representative, sales specialist, enterprise sales, account executive, business development,
-      recruiter, marketing manager, triage, hospital, patient, lifecycle, sydney, melbourne, toronto, new york,
-      nurse, clinical, driver, warehouse, chef, legal counsel, lawyer, solicitor, accountant, audit, tax, actuarial,
-      underwriter, construction, surveyor, teacher, mechanical, electrical, civil, sap, oracle ebs, mainframe]
-    boost_any: [graduate, junior, entry level, entry-level, associate, trainee, analyst program, ai, data, fintech,
-      payments, saas, python, sql, french, arabic, bilingual, visa sponsorship, sponsorship, consulting, transformation]
-
-  # Part-time / freelance / contract work you can do remotely from Tunisia alongside your studies
-  # Contract / freelance / part-time work you can start quickly and get paid for (AI training, data, Python, QA)
-  - name: "💵 Contract & freelance (start earning fast)"
-    kinds: [job, internship]
-    work_modes: [remote, hybrid, onsite, unknown]
-    locations_any: *focus
-    remote_ok: [yes, check]
-    employment: [contract, part-time]
     student: false
     bonus: 30
     match_in: title
     tiers:
-      Excellent: [ai trainer, ai tutor, ai evaluator, llm evaluator, ai red team, red team tester, ai data quality,
-        data annotation, data labeling, annotator, prompt engineer, prompt writer, rater, coding expert, code reviewer,
-        python, machine learning, data scientist, data analyst, ai engineer, ml engineer, data engineer, sql]
-      Very good: [software engineer, developer, qa tester, qa engineer, test engineer, fraud, kyc, aml, research assistant,
-        technical writer, french, arabic, bilingual, tutor, coding instructor, translator, localization]
-      Good: [analyst, operations, reviewer, evaluator, specialist, expert, engineer, developer, researcher, scientist,
-        mathematician, writer, tutor]
-    exclude_title: [sales, cold caller, telemarketing, appointment setter, recruiter, nurse, clinical, driver, model,
-      onlyfans, adult, crypto trader, forex, mlm, commission only, unpaid, principal, staff, senior]
-    boost_any: [contract, freelance, hourly, per hour, /hr, usd, eur, gbp, weekly pay, flexible, anywhere, worldwide,
-      remote, french, arabic, python, ai, machine learning, data]
+      Excellent: [payments operations, payment operations, payment processing, fintech operations, transaction operations,
+        transaction monitoring, disputes, dispute, chargeback, chargebacks, payment investigations, payment investigation,
+        payment risk, risk operations, fraud operations, fraud prevention, fraud analyst, fraud associate, fraud specialist,
+        financial crime, fincrime, aml operations, kyc operations, kyb, kyc analyst, aml analyst, customer due diligence,
+        account verification, account security, trust and safety, trust & safety, merchant operations, merchant support,
+        payment support, payments support, card operations, transaction review, remittance operations]
+      Very good: [reconciliation, compliance operations, compliance associate, compliance analyst, financial operations,
+        finance operations, banking operations, financial services operations, financial investigation, risk analyst,
+        risk associate, onboarding analyst, verification specialist, kyc, aml, fraud, payments, payment]
+    exclude_title: [sales, account executive, business development, recruiter, marketing, accountant, auditor, tax,
+      legal counsel, lawyer, actuarial, underwriter, payroll, bookkeeper, collections, collector, debt]
+    boost_any: [paypal, stripe, disputes, chargeback, fraud, kyc, aml, fintech, payments, junior, entry level, associate,
+      french, arabic, english, worldwide, anywhere, emea, africa, usd, eur, sql, python]
 
-  - name: "⏰ Part-time remote job"
+  # B. Technical & product support (very high): CS degree + troubleshooting + PayPal case handling
+  - name: "🛠️ Technical & product support"
     kinds: [job, internship]
-    work_modes: [remote]
+    work_modes: [remote, unknown]
     tunisia_ok: [yes, check]
-    employment: [part-time]
+    student: false
+    bonus: 28
+    match_in: title
+    tiers:
+      Excellent: [technical support specialist, technical support engineer, technical support consultant, technical support analyst,
+        product support specialist, product support analyst, product support, application support, software support,
+        saas support, l1 support, l2 support, tier 1 support, tier 2 support, api support, integration support,
+        platform support, technical operations, tech ops, product operations, ai product operations, support operations,
+        incident management, service operations, customer support engineer, support engineer, client technical support,
+        implementation specialist, technical implementation, cloud support]
+      Very good: [technical support, it support, it support analyst, service desk, help desk, helpdesk, technical specialist,
+        technical analyst, solutions analyst, systems analyst, integration specialist, implementation consultant,
+        technical account coordinator, product specialist, noc]
+    exclude_title: [sales, account executive, business development, recruiter, marketing, field service, hvac, facilities,
+      maintenance technician, security officer, electrician, mechanic, driver, warehouse, nurse, clinical]
+    boost_any: [saas, api, fintech, payments, ai, sql, python, linux, cloud, zendesk, jira, junior, entry level,
+      french, arabic, bilingual, worldwide, anywhere, emea, usd, eur, flexible]
+
+  # C. Customer success & international client operations (high): product-connected, never scripted call centres
+  - name: "🤝 Customer success & client ops"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 20
+    match_in: title
+    tiers:
+      Excellent: [customer success associate, customer success specialist, technical customer success, customer success analyst,
+        client success, client operations, client services associate, customer onboarding, client onboarding,
+        customer implementation, customer operations, escalation specialist, escalations, customer experience analyst,
+        customer experience specialist, customer experience operations, user operations, product adoption, account support]
+      Very good: [customer success, customer support specialist, customer support associate, customer support, customer service,
+        customer experience, customer care, client support, user support, player support, member support, support specialist,
+        support associate, bilingual support, french speaking, arabic speaking, multilingual, customer advocacy, retention specialist]
+    require_any: [fintech, payment, payments, bank, banking, card, wallet, crypto, saas, software, app, platform, tech,
+      technology, ai, artificial intelligence, api, cloud, developer, b2b, digital, startup, product, online, subscription]
+    require_min: 1
+    exclude_title: [sales, telesales, cold caller, cold calling, outbound, appointment setter, lead generation, collections,
+      debt, retail, store, cashier, receptionist, front desk, concierge, hotel, restaurant, hospitality, healthcare,
+      patient, medical, pharmacy, dental, insurance sales, driver, warehouse, account executive, manager, team lead,
+      supervisor, director]
+    boost_any: [fintech, payments, saas, ai, b2b, api, french, arabic, english, bilingual, worldwide, anywhere, emea,
+      africa, usd, eur, zendesk, intercom, salesforce, flexible, part-time]
+
+  # D. AI, LLM & generative AI (very high, long term)
+  - name: "🤖 AI, LLM & AI operations"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 26
+    match_in: title
+    tiers:
+      Excellent: [ai operations, ai product operations, ai product specialist, ai evaluation, ai evaluator, llm evaluator,
+        llm response evaluator, llm quality, ai quality, ai qa, model evaluator, model evaluation, model quality, prompt evaluator,
+        ai trainer, ai data trainer, ai data specialist, ai specialist, ai analyst, ai safety, responsible ai, ai red team,
+        ai automation, ai implementation, ai solutions, ai workflow, ai knowledge, ai technical support, conversation designer,
+        synthetic data, nlp data, ai research assistant, generative ai specialist]
+      Very good: [prompt engineer, rag, llm application, llm engineer, ai agent, ai developer, ai engineer, applied ai,
+        machine learning, ml engineer, nlp engineer, ai associate, ai content, data quality analyst]
+    exclude_title: [sales, account executive, recruiter, marketing manager, architect, principal, staff]
+    boost_any: [junior, entry level, associate, graduate, intern, python, llm, rag, evaluation, french, arabic,
+      worldwide, anywhere, emea, usd, eur, contract, flexible]
+
+  # E. Data & analytics (high)
+  - name: "📊 Data & analytics"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
     student: false
     bonus: 22
     match_in: title
     tiers:
-      Excellent: [ai trainer, ai tutor, ai evaluator, llm evaluator, ai data, data annotation, data labeling, annotator,
-        prompt engineer, prompt writer, rater, machine learning, data scientist, data analyst, python, sql, fraud, kyc,
-        coding expert, code reviewer, software engineer, developer]
-      Very good: [qa tester, quality assurance, tester, technical support engineer, french, arabic, bilingual, tutor,
-        teaching assistant, coding instructor, research assistant, trust and safety, translator, localization]
-      Good: [operations, reviewer, data quality]
+      Excellent: [junior data analyst, data operations analyst, data operations, fraud data analyst, risk data analyst,
+        payments data analyst, financial data analyst, product data analyst, operations data analyst, sql analyst,
+        data quality analyst, data validation, junior data scientist, data science associate, junior analytics engineer,
+        junior machine learning analyst, reporting analyst, bi analyst, business intelligence]
+      Very good: [data analyst, business data analyst, customer insights analyst, data research analyst, decision science,
+        revenue operations analyst, business operations analyst, performance analyst, workforce analyst, data scientist,
+        analytics associate, analyst]
+    exclude_title: [sales, recruiter, marketing manager, architect, principal, staff, head]
+    boost_any: [junior, entry level, associate, graduate, sql, python, dashboard, fintech, payments, fraud, worldwide,
+      anywhere, emea, usd, eur]
+
+  # F. Software & AI engineering, graduate / associate level (medium-high)
+  - name: "💻 Junior software & AI engineering"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 16
+    match_in: title
+    tiers:
+      Excellent: [junior python, python developer, junior backend, junior fastapi, fastapi, junior api, junior software engineer,
+        graduate software engineer, associate software engineer, junior full stack, junior fullstack, junior node, junior javascript,
+        junior react, junior automation, junior integration, junior data engineer, junior etl, junior ml engineer,
+        junior ai engineer, junior nlp, junior applied ai, junior llm, junior rag, ai application developer,
+        junior cloud support, entry level software, entry-level software, software engineer intern, software engineering intern]
+      Very good: [python engineer, backend developer, backend engineer, software engineer, software developer, full stack,
+        fullstack, node.js developer, react developer, integration engineer, data engineer, ml engineer, ai engineer]
+    exclude_title: [sales, recruiter, architect, principal, staff, head, embedded, firmware, hardware, ios, android,
+      salesforce developer, sap, mainframe, cobol]
+    boost_any: [junior, graduate, entry level, associate, intern, python, fastapi, node, react, llm, rag, worldwide,
+      anywhere, emea, usd, eur, contract]
+
+  # G. QA, software testing & technical quality (high)
+  - name: "🧪 QA & testing"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 18
+    match_in: title
+    tiers:
+      Excellent: [qa analyst, junior qa, manual qa, qa tester, software tester, application tester, product qa, technical qa,
+        api tester, api qa, uat analyst, quality assurance associate, quality assurance analyst, software quality analyst,
+        ai qa, llm quality, model evaluation analyst, data qa, test automation trainee, junior automation tester,
+        product quality specialist, bug triage, software validation]
+      Very good: [qa engineer, test engineer, tester, quality assurance, test analyst]
+    exclude_title: [sales, recruiter, architect, principal, staff, head, manufacturing, food, pharma, clinical, construction]
+    boost_any: [junior, entry level, associate, api, sql, python, ai, saas, fintech, worldwide, anywhere, emea, usd, eur]
+
+  # H. Business & technical operations (medium-high): international, with progression
+  - name: "🗂️ Business & tech operations"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 12
+    match_in: title
+    tiers:
+      Excellent: [business operations associate, business operations analyst, revenue operations associate, sales operations analyst,
+        technical operations coordinator, project operations, program operations, workflow specialist, process improvement,
+        process operations, data operations coordinator, vendor operations, partner operations, marketplace operations,
+        trust operations, platform operations, research operations, knowledge operations, technical documentation,
+        documentation specialist, business support analyst, service delivery coordinator, operations analyst]
+      Very good: [operations associate, operations specialist, operations coordinator, project coordinator, program coordinator,
+        technical writer]
+    require_any: [saas, software, tech, technology, ai, fintech, payments, platform, data, api, digital, startup, product, cloud]
+    require_min: 1
+    exclude_title: [sales representative, account executive, recruiter, manager, director, head, warehouse, logistics,
+      construction, facilities, retail, store, restaurant, hotel, healthcare]
+    boost_any: [junior, entry level, associate, sql, python, ai, fintech, saas, worldwide, anywhere, emea, usd, eur]
+
+  # I. AI training, freelance & expert contracts (very high for fast income)
+  - name: "💵 AI training & freelance contracts"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: false
+    bonus: 32
+    match_in: title
+    tiers:
+      Excellent: [ai trainer, ai tutor, ai evaluator, llm evaluator, ai red team, red team tester, ai data quality, data annotation,
+        data labeling, annotator, prompt writer, rater, search quality, search relevance, coding expert, code reviewer,
+        coding evaluation, python expert, sql expert, french ai, arabic ai, ai training, ai data contributor, ai task,
+        response evaluator, freelance ai]
+      Very good: [freelance python, python freelance, contract python, contract data, freelance data, part-time data,
+        part time data, translator, localization, transcription, linguist, language specialist, french language,
+        arabic language, freelance, contractor, part-time, part time]
     exclude_title: [sales, cold caller, telemarketing, appointment setter, recruiter, nurse, clinical, driver, model,
-      onlyfans, adult, crypto trader, forex, mlm, commission only, unpaid]
-    boost_any: [part-time, part time, flexible, hours per week, freelance, contract, usd, eur, hourly, per hour,
-      french, arabic, english, worldwide, anywhere, ai, python]
+      onlyfans, adult, crypto trader, forex, mlm, commission only, unpaid, principal, staff, senior, medical, lawyer,
+      physician, phd]
+    boost_any: [contract, freelance, hourly, per hour, /hr, usd, eur, weekly pay, flexible, anywhere, worldwide,
+      french, arabic, python, ai, machine learning, data]
+
+  # J. Paid research assistant roles in AI / data / CS (medium)
+  - name: "🔬 Paid research assistant"
+    kinds: [job, internship]
+    work_modes: [remote, unknown]
+    tunisia_ok: [yes, check]
+    student: true
+    bonus: 10
+    match_in: title
+    tiers:
+      Excellent: [ai research assistant, research assistant, machine learning research assistant, data research assistant,
+        nlp research assistant, ai safety research assistant, research data analyst, research operations associate,
+        research project assistant, ai research intern, research intern, ai residency, mlh fellowship]
+      Very good: [technical research associate, scientific software, research engineer intern, junior research engineer,
+        student researcher]
+    require_any: [machine learning, deep learning, artificial intelligence, ai, nlp, llm, data science, computer science, data]
+    require_min: 1
+    exclude_title: [postdoc, postdoctoral, lecturer, professor, faculty, unpaid, clinical, chemistry, biology]
+    boost_any: [paid, stipend, remote, python, ai, machine learning, llm, worldwide, anywhere]
 
   - name: "🎓 Scholarship / fellowship (UK, Italy, Europe, Gulf)"
     kinds: [fellowship]
@@ -404,43 +307,29 @@ categories:
       computer science, fintech, innovation, women, young, africa, tunisia, master, masters, msc, fully funded]
 
 # Used to query search-capable sources (Jobicy tags, Himalayas search, Remotive).
-search_terms: [customer support, data analyst, technical support, machine learning, french, ai trainer, deep learning, ai engineer, data scientist, data analyst, fintech, fraud,
+search_terms: [technical support, payments operations, customer success, ai trainer, data analyst, product support, fraud, deep learning, ai engineer, data scientist, data analyst, fintech, fraud,
   technical operations, technical support, mlops, ai trainer, quantitative, part time, part-time, freelance,
   ai tutor, data annotation, french, arabic, solutions engineer, business analyst, consultant, product analyst]
 
 # Workable job search. Each location gets these searches; "Tunisia" = remote jobs open in Tunisia;
 # location "" = remote jobs anywhere (eligibility checked later).
-workable_common: &wq [working student, contract, freelance, part time, technology consultant, graduate consultant, solutions engineer, business analyst, product analyst,
-  trust and safety, technical account manager, machine learning, ai engineer, data scientist, data analyst, ai intern, machine learning intern,
-  data intern, fraud analyst, risk analyst, payments operations, technical operations, technical support, fintech,
-  quantitative analyst, junior analyst, graduate]
+workable_common: &wq [payments operations, disputes analyst, chargeback, fraud operations, fraud analyst, kyc, aml analyst,
+  trust and safety, transaction monitoring, merchant support, technical support, product support, application support,
+  saas support, support engineer, implementation specialist, product operations, customer success, customer onboarding,
+  client operations, ai operations, ai evaluator, llm evaluator, ai trainer, data annotation, junior data analyst,
+  data operations, sql analyst, junior python developer, junior software engineer, junior backend, qa analyst,
+  software tester, business operations, research assistant, french, bilingual, part time, freelance, contract]
 workable_searches:
-  - location: London
-    queries: [research assistant, ai research, machine learning intern, deep learning, junior machine learning,
-      junior data scientist, ai startup, data analyst, machine learning, ai intern, data intern, graduate analyst, junior analyst,
-      payments operations, fraud analyst, financial crime, kyc analyst, compliance analyst, risk analyst,
-      customer support, customer success, operations analyst, internship, summer internship, graduate scheme,
-      graduate programme, placement year, industrial placement, analyst intern, technical operations, production support,
-      application support, implementation, quantitative analyst, fraud data scientist, credit risk]
-  - {location: United Kingdom, queries: *wq}
-  - location: Italy
-    queries: [data analyst, machine learning, intern, internship, stage, graduate, payments, fraud, compliance,
-      customer support, customer success, operations, english speaking, french speaking, technical support, ai]
-  - {location: United Arab Emirates, queries: *wq}
-  - {location: Qatar, queries: *wq}
-  - {location: Saudi Arabia, queries: *wq}
+  # Foreign companies hiring remotely IN Tunisia (e.g. SupportYourApp, Smeetz, Fabulous); Tunisian employers are
+  # dropped by the AI check
   - location: Tunisia
-    queries: [stage, stagiaire, pfe, data, développeur, developer, python, ia, ingénieur, junior, technical support, customer support, saas support, payment operations, payments, billing support,
-      product support, customer success, fraud, quality assurance, implementation, data analyst, ai operations,
-      operations, back office, bilingual, french, machine learning, ai, data scientist, ai trainer, service client,
-      chargé de clientèle, conseiller clientèle, support client, relation client, customer service, kyc, trust and safety]
+    workplace: remote
+    queries: [*wq, supportyourapp, english c1, french english, remote, ai, data, python, developer, operations, analyst,
+      support, customer, product, engineer, junior]
+  # Remote anywhere (eligibility checked later)
   - location: ""
     workplace: remote
-    queries: [machine learning, ai engineer, data scientist, junior data analyst, ai trainer, llm evaluator,
-      technical operations, technical support, fintech, fraud analyst, payments operations, part time, part-time support,
-      part-time data, freelance, ai tutor, data annotation, french speaking, arabic speaking, translator, qa tester,
-      customer support, customer service, customer success, bilingual customer support, french customer support,
-      payments support, disputes, chargeback, kyc analyst, trust and safety, back office, support specialist]
+    queries: *wq
 
 # UK universities & research institutes (jobs.ac.uk). One search per line.
 jobs_ac_uk_queries: [research assistant machine learning, research assistant artificial intelligence,
@@ -562,6 +451,39 @@ company_boards:
   airwallex: ashby
   ziina: ashby
 
+  # Dec 2026 (with ChatGPT): fintech, AI, SaaS & AI-training employers that hire remotely; only remote roles
+  # open to Tunisia / worldwide / EMEA / Africa are kept
+  thunes: greenhouse
+  nuvei: workable
+  lemfi: ashby
+  mercury: greenhouse
+  seon: ashby
+  sift: ashby
+  feedzai: greenhouse
+  persona: ashby
+  alloy: greenhouse
+  veriff: greenhouse
+  checkout.com: ashby
+  deepgram: ashby
+  huggingface: workable
+  cloudflare: greenhouse
+  vercel: greenhouse
+  grafanalabs: greenhouse
+  sentry: ashby
+  pinecone: ashby
+  weaviate: ashby
+  5ca: greenhouse
+  helpscout: ashby
+  freshworks: smartrecruiters
+  typeform: greenhouse
+  remote: greenhouse
+  oyster: ashby
+  mercor: ashby
+  buffer: ashby
+  wikimedia: greenhouse
+  binance: greenhouse
+  brex: greenhouse
+  weloglobal: lever
 # Extra ATS keywords specific to your field (added to the built-in skills list).
 extra_keywords: [ros, predictive maintenance, lstm, prompt engineering, webrtc, mern, kpi, mentoring,
   customer support, customer service, technical support, client operations, disputes, kyc, aml,
@@ -587,7 +509,7 @@ filters:
     accounting, accountant, audit, us remote, us only, usa only, u.s. only, us-based, canada only,
     # customer support & back office are wanted again (see the 🎧 category); still no sales, cold calls or front desk
     receptionist, front desk, front office, telesales, outbound, appointment setter, cold caller, concierge, cashier,
-    guest relations, retail assistant, sales associate, virtual assistant]
+    guest relations, retail assistant, sales associate, virtual assistant, data entry, data entry clerk]
   unpaid_internships: false     # false = hide internships marked unpaid / volunteer-only
   exclude_words: [unpaid internship, unpaid position, this is an unpaid, us citizens only, security clearance, must be located in the us, must reside in the us,
     must reside in the united states, located in the united states, us work authorization, authorized to work in the us]
@@ -605,8 +527,8 @@ screen_new_per_run: 200       # new matches the AI checks each run
 screen_backfill_per_run: 200  # older listings the AI checks each run
 notify_when_empty: false
 
-sources: [alignerr, curated, workable, company_boards, arbeitnow, jooble, reed, keejob, jobs_ac_uk, wp_search, adzuna, remotive, remoteok, jobicy,
-  himalayas]
+sources: [alignerr, curated, workable, company_boards, remjobs, workingnomads, arbeitnow, jooble, wp_search,
+  remotive, remoteok, jobicy, himalayas]
 
 # Hand-picked programs from web research (Nov 2026). Dates marked "~" come from secondary sources: check the link.
 # deadline: YYYY-MM-DD (removed automatically after it) or text like "rolling" / "opens Jan 2027".
@@ -616,7 +538,7 @@ curated:
     url: https://fellowship.mlh.com/apply
     deadline: 2027-01-04
     kind: internship
-    category: "🔬 AI research & startups"
+    category: "🔬 Paid research assistant"
     chance: 60
     family: part_time
     why: "Remote, paid, open-source projects; student CS profile fits"
@@ -928,6 +850,13 @@ adzuna:
     visa sponsorship technical support, relocation junior data, télétravail data, télétravail support client]
 
 # Alignerr (Labelbox): paid remote AI-training contracts, weekly pay. Only roles not tied to another city/country.
+# RemJobs: remote roles from employers' own career pages that people in Tunisia can apply to
+remjobs:
+  pages: 3
+  seniority: [entry, internship, mid]
+  queries: [payments, fraud, disputes, kyc, technical support, product support, customer success, ai trainer,
+    llm, evaluator, data analyst, python, qa, french, arabic]
+
 alignerr:
   searches: [python, machine learning, data, ai evaluator, red team, code, sql, french, arabic, quality analyst,
     content reviewer, math, finance, research]

@@ -206,17 +206,18 @@ _ANYWHERE = re.compile(r"^\s*(remote|anywhere|worldwide|global|online|work from 
 
 
 def from_tunisia(kind: str, mode: str, location: str, text: str) -> bool:
-    """Can she take it while living in Tunisia? Jobs/internships only: in Tunisia, remote and not closed to
-    Tunisia, or on-site abroad WITH visa sponsorship / relocation. Programmes and scholarships are not judged here."""
+    """Can she do it while living in Tunisia? Jobs/internships only: REMOTE and not closed to Tunisia. On-site and
+    hybrid jobs are out, in Tunisia too (she wants foreign employers paying EUR/USD, not Tunisian payroll), and so is
+    relocation. Programmes and scholarships are not judged here."""
     if kind not in ("job", "internship"):
         return True
     loc = location or ""
-    if TN_PLACE.search(loc) or TN_PLACE.search(text[:200]):
-        return True
+    if mode in ("onsite", "hybrid"):
+        return False
     if mode == "remote" or _ANYWHERE.search(loc) or (not loc.strip() and mode in ("", "unknown")):
         # remote, or nothing said about where: only drop what is clearly closed to Tunisia (the AI check does the rest)
         return enrich.tunisia(loc, text) != "no"
-    return enrich.visa(text) == "sponsor"
+    return False
 
 
 def _score_in_category(j: Job, cat: dict, title: str, body: str) -> float | None:

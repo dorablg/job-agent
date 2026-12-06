@@ -20,6 +20,7 @@ OPPORTUNITY (category: {category}; type: {kind}) — {title} at {company} ({loca
 
 STUDENT RULE (very important): {student_rule}
 {kind_note}
+CV VERSION (very important): {cv_version}
 
 Keywords from the posting already found in the CV: {matched}
 Keywords from the posting missing from the CV: {missing}
@@ -67,7 +68,7 @@ def generate(job: Job, cv_text: str, cfg: dict) -> dict | None:
     if not llm.available():
         return None
     prompt = PROMPT.format(
-        student_rule=student_rule(job.category, cfg, job.kind, job.title),
+        student_rule=student_rule(job.category, cfg, job.kind, job.title), cv_version=cv_version(job.category),
         kind_note=KIND_NOTES.get(job.kind, ""),
         profile=cfg.get("profile", ""), cv=cv_text[:12000], kind=job.kind, category=job.category, title=job.title,
         company=job.company or "the selection committee", location=job.location or "n/a", mode=job.work_mode,
@@ -83,6 +84,25 @@ def generate(job: Job, cv_text: str, cfg: dict) -> dict | None:
     except llm.LLMUnavailable as ex:
         print(f"    AI writing skipped: {ex}")
         return None
+
+
+# Two CV versions (agreed with Dorra and her ChatGPT): one story per application, never everything at once.
+CV_OPS = ("FINTECH & TECHNICAL OPERATIONS CV. Headline in this spirit (adapt to the role): 'Fintech Operations & "
+          "Technical Support | Computer Science Graduate | PayPal Operations Experience'. Lead with the PayPal Europe "
+          "operations work (through Transcom: disputes, account limitations, transaction investigations, escalations, "
+          "mentoring colleagues across 3 teams, AHT / FCR / NPS), then troubleshooting, SQL / Python and product "
+          "understanding. AI internships come after, shortly. Never say she was employed by PayPal directly, and "
+          "never call the mentoring a manager / supervisor role.")
+CV_AI = ("AI & DATA CV. Headline in this spirit (adapt to the role): 'Computer Science Graduate | Applied AI & Machine "
+         "Learning | Python, SQL, Predictive Analytics'. Lead with the Enova Robotics predictive-maintenance and TAV "
+         "Airports LSTM forecasting work, Python / SQL / ML / LLM / RAG skills and projects; the PayPal operations "
+         "experience is one short entry (through Transcom). Do not present her as an experienced production LLM engineer.")
+AI_CATEGORIES = ("🤖", "📊", "💻", "🔬", "🎓")
+
+
+def cv_version(category: str) -> str:
+    """AI, data, software and research roles get the AI & Data CV; everything else the Fintech & Technical Ops CV."""
+    return CV_AI if str(category).startswith(AI_CATEGORIES) else CV_OPS
 
 
 STUDENT_YES = ("She IS a student: say she is currently studying for an engineering degree at the school named in the "

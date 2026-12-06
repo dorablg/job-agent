@@ -45,7 +45,7 @@ def test_remote_contract_lands_in_the_contract_category(cfg):
                  description="Employment type: freelance hourly contract (paid weekly). Pay: $60-90/hr. Remote. "
                              "Review AI-written Python code from anywhere.")
     out = match.score_jobs([j], CV, cfg)
-    assert out and out[0].category.startswith("💵 Contract")
+    assert out and out[0].category.startswith(("💵", "💻")) and out[0].employment == "contract"
 
 
 def test_alignerr_keeps_open_roles_and_drops_local_senior_or_language_ones(monkeypatch):
@@ -80,13 +80,13 @@ def test_prune_removes_sales_unpaid_and_unreachable_but_not_curated_programmes(c
 
 
 @pytest.mark.parametrize("kind,mode,loc,text,ok", [
-    ("job", "onsite", "Sousse, Tunisie", "CDI", True),
-    ("job", "hybrid", "Tunis", "", True),
+    ("job", "onsite", "Sousse, Tunisie", "CDI", False),   # remote only now (ChatGPT plan, Dec 2026)
+    ("job", "hybrid", "Tunis", "", False),
     ("job", "remote", "Worldwide", "Work from anywhere", True),
     ("job", "remote", "Remote", "EMEA team", True),
     ("job", "remote", "United States", "Must reside in the US", False),
     ("job", "onsite", "London, UK", "Office based", False),
-    ("job", "onsite", "Dublin, Ireland", "Visa sponsorship is available for this role", True),
+    ("job", "onsite", "Dublin, Ireland", "Visa sponsorship is available for this role", False),
     ("internship", "onsite", "Paris, France", "Alternance, rythme 3 jours / 2 jours", False),
     ("fellowship", "onsite", "London", "Scholarship", True),
 ])
@@ -106,7 +106,7 @@ def test_good_customer_support_is_kept_and_bad_is_not(cfg):
     out = {j.title: j for j in match.score_jobs(good + bad, CV, cfg)}
     assert all(g.title in out for g in good), sorted(out)
     assert not any(b.title in out for b in bad)
-    assert out["Customer Support Representative - French"].category.startswith("🎧")
+    assert out["Payments Support Specialist (French speaking)"].category.startswith(("💳", "🛠️"))
 
 
 def test_events_are_not_listed(cfg):
@@ -154,16 +154,51 @@ def test_thin_caps_repeats_but_keeps_best_and_distinct_roles():
     assert removed == 6
 
 
-def test_tunisia_category_takes_tech_jobs_and_pfe_but_not_industry(cfg):
-    def job(title, kind="job", mode="onsite", loc="Sousse, Tunisie"):
-        return make_job(id=title, title=title, kind=kind, work_mode=mode, location=loc,
-                        description="Contrat: CDI. Mode: hybride. Python, SQL, données.")
-    keep = [job("Ingénieur IA", mode="hybrid", loc="Tunis, Tunisie"), job("Stage ingénieur IA", "internship"),
-            job("Développeur applications mobiles (H/F) Sousse"), job("Campagne de recrutement des stagiaires PFE", "internship")]
-    drop = [job("Ingénieur Hydraulique"), job("Technicien Maintenance"), job("Commercial terrain"), job("QA Pharmacist")]
-    out = {j.title: j for j in match.score_jobs(keep + drop, CV, cfg)}
-    assert all(t.title in out and out[t.title].category.startswith("🇹🇳") for t in keep)
-    assert not any(t.title in out for t in drop)
+def test_new_categories_follow_the_chatgpt_plan(cfg):
+    def job(title, desc):
+        return make_job(id=title, title=title, location="Remote (worldwide)", work_mode="remote",
+                        description=desc + " Fully remote, work from anywhere. English.")
+    out = {j.title: j.category for j in match.score_jobs([
+        job("Fraud Operations Analyst", "Transaction monitoring, chargebacks and KYC checks for a payments company."),
+        job("Technical Support Engineer", "Troubleshoot API integrations for our SaaS platform customers."),
+        job("AI Evaluator (French)", "Evaluate and rate LLM responses, paid hourly contract."),
+        job("Junior Data Analyst", "SQL, Python and dashboards for our product team."),
+        job("Ingénieur Hydraulique", "Conception de réseaux hydrauliques."),
+    ], CV, cfg)}
+    assert out["Fraud Operations Analyst"].startswith("💳"), out
+    assert out["Technical Support Engineer"].startswith("🛠️"), out
+    assert out["AI Evaluator (French)"].startswith(("💵", "🤖")), out
+    assert out["Junior Data Analyst"].startswith("📊"), out
+    assert "Ingénieur Hydraulique" not in out
+
+
+def test_priority_and_hard_rules():
+    from agent import screen
+    good = {"keep": True, "chance": 80, "hire": 70, "career": 80, "geo": "worldwide", "currency": "USD",
+            "schedule": "flexible", "employer": "foreign", "v": screen.VERSION}
+    assert screen.priority(good) == 25 + 20 + 16 + 7 + 8 + 10 + 5
+    unclear = {**good, "geo": "unverified", "currency": "unverified", "schedule": "night"}
+    assert screen.priority(unclear) < screen.priority(good)
+    assert screen.passes(good)
+    for bad in ({"geo": "rejected"}, {"currency": "TND"}, {"employer": "tunisian"}, {"chance": 20}, {"keep": False}):
+        assert not screen.passes({**good, **bad}), bad
+    assert screen.passes({**good, "geo": "rejected", "v": 2})   # old verdicts wait for a re-screen
+
+
+def test_two_cv_versions():
+    from agent import tailor
+    assert "FINTECH" in tailor.cv_version("💳 Fintech, payments & risk ops")
+    assert "FINTECH" in tailor.cv_version("🛠️ Technical & product support")
+    assert "AI & DATA" in tailor.cv_version("🤖 AI, LLM & AI operations")
+    assert "AI & DATA" in tailor.cv_version("📊 Data & analytics")
+
+
+def test_remjobs_parses_rows(monkeypatch):
+    rows = [{"id": 123, "title": "Technical Support Specialist", "company": {"slug": "acme", "name": "Acme"},
+             "regions": ["worldwide"], "seniority": "entry", "posted": 20000}]
+    monkeypatch.setattr(sources, "_get", lambda *a, **k: {"rows": rows})
+    jobs = sources.remjobs([], {"pages": 1, "roles": ["support"], "seniority": ["entry"]})
+    assert jobs and jobs[0].company == "Acme" and "123" in jobs[0].url and jobs[0].work_mode == "remote"
 
 
 def test_keejob_parses_the_offer_list_and_details(monkeypatch):

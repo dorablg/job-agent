@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import dashboard, enrich, gmail, llm, reminders, screen, sources, tailor, telegram
+from . import dashboard, direct, enrich, gmail, llm, reminders, screen, sources, tailor, telegram
 from .match import find_cv, from_tunisia, load_cv, score_jobs, title_excluded, unpaid, written_in
 from .sources import Job, fetch_all
 
@@ -339,6 +339,10 @@ def run(dry: bool = False) -> int:
         for j in dropped:  # never look at them again
             seen[j.id] = stamp
     matches = [j for j in curated if j.id not in seen] + matches
+    with phase("links"):   # RemJobs hides apply links behind a paywall: link the employer's own page instead
+        rj = [j for j in matches if "remjobs.works" in j.url]
+        if rj and not dry:
+            print(f"Direct employer links: {direct.resolve_jobs(rj)} of {len(rj)} new RemJobs jobs")
     limit = cfg.get("max_alerts_per_run", 8)
     top = [j for j in matches if j.check][:limit]  # only screened ones go to Telegram
     print(f"{len(matches)} match your profile; sending top {len(top)}")
@@ -361,6 +365,7 @@ def run(dry: bool = False) -> int:
             print(f"Re-checked the board against today's rules: {recategorize(listings, cv_text, cfg)} no longer fit")
             backfill_screening(listings, cfg)
             backfill_kits(listings, cv_text, cfg)
+            print(f"Direct employer links for older listings: {direct.resolve(list(listings.values()))} found")
             print(f"Removed {prune(listings, cfg, today)} expired or closed listings, "
                   f"{thin(listings, cfg)} repeats (same role / too many from one company)")
             dashboard.save(listings)

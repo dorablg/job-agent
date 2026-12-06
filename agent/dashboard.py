@@ -61,6 +61,9 @@ def record(j: Job, ai: dict | None) -> dict:
     }
     if getattr(j, "check", None):
         r["check"] = j.check
+    for k in ("via", "link_how", "link_checked"):   # set by direct.py when a RemJobs link was replaced
+        if getattr(j, k, None):
+            r[k] = getattr(j, k)
     if ai:
         r["ai"] = {k: ai.get(k) for k in ("fit_summary", "ats_score_estimate", "keywords_to_add", "skill_gaps",
                                           "tailored_headline", "tailored_summary", "tailored_skills",

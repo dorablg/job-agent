@@ -817,7 +817,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") document.quer
 /* Categories are grouped so Discover stays readable: pick a group, then (optionally) one category inside it. */
 const CAT_GROUPS = [
   ["ops", "💳 Fintech, support & ops", /fintech|technical & product support|customer success|business & tech|qa & testing/i],
-  ["ai", "🤖 AI, data & engineering", /AI|LLM|data & analytics|software|research assistant/i],
+  ["ai", "🤖 AI, data & engineering", /\bAI\b|LLM|data & analytics|software|research assistant/i],
   ["earn", "💵 Earn fast", /AI training|freelance|contract|part-time/i],
   ["programs", "🎓 Programs & scholarships", /study|scholarship|fellowship|exchange/i],
 ];
@@ -930,8 +930,9 @@ function renderDrawer(){
     </div>
     <div class="dactions">
       <button class="btn primary" data-a="apply">🚀 Apply</button>
-      <a class="btn ghostline" href="${esc(safeUrl(r.url) ? safeUrl(r.url) : "https://www.google.com/search?q=" + encodeURIComponent(r.title+" "+(r.company||"")))}" target="_blank" rel="noopener">↗ Open posting</a>
+      <a class="btn ghostline" href="${esc(safeUrl(r.url) ? safeUrl(r.url) : "https://www.google.com/search?q=" + encodeURIComponent(r.title+" "+(r.company||"")))}" target="_blank" rel="noopener">${LINK_LABEL[r.link_how] || "↗ Open posting"}</a>
       <button class="btn ghostline" data-a="na">🚫 Not for me</button>
+      ${r.link_how==="careers"?`<p class="muted" style="flex-basis:100%;margin:4px 0 0">Couldn't find the exact posting: this opens ${esc(r.company||"the employer")}'s own careers page. Look for “${esc(r.title)}”.</p>`:r.link_how==="search"?`<p class="muted" style="flex-basis:100%;margin:4px 0 0">The employer has no public job board I could read: this opens a free Google search for the posting.</p>`:""}
       <select id="dstatus">${Object.entries(STATUSES).map(([k,v]) => `<option value="${k}" ${k===s?"selected":""}>${SICON[k]} ${v}</option>`).join("")}</select>
       ${D.gemini_key?`<button class="btn" data-a="gen">✨ ${ai?"Regenerate kit":"Generate apply kit"}</button>`:""}
     </div>
@@ -1330,7 +1331,9 @@ let agentRun = null;   // {total, done, log: [{cls, text}]}
 let extHealth = null, agentProblem = "";   // answer to our ping: {ok, version, ready, busy} / last start error
 setTimeout(() => { if(document.documentElement.dataset.flousExt) window.postMessage({ flous: "ping" }, location.origin); }, 800);
 const agentsAvailable = () => document.documentElement.dataset.flousExt === "2";
-function agentQueue(){ return L().filter(r => st(r.id) === "queued" && safeUrl(r.url)); }
+// link_how: set when a RemJobs (paywalled) link was replaced by the employer's own page
+const LINK_LABEL = {direct: "↗ Open on employer's site", careers: "🏢 Employer careers page", search: "🔎 Find the posting (Google)"};
+function agentQueue(){ return L().filter(r => st(r.id) === "queued" && safeUrl(r.url) && !["careers","search"].includes(r.link_how)); }
 function agentBarHTML(){
   const q = agentQueue(), ext = document.documentElement.dataset.flousExt;
   if(!q.length && !agentRun) return "";

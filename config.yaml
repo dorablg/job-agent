@@ -533,6 +533,22 @@ sources: [alignerr, curated, workable, company_boards, remjobs, workingnomads, a
 # Hand-picked programs from web research (Nov 2026). Dates marked "~" come from secondary sources: check the link.
 # deadline: YYYY-MM-DD (removed automatically after it) or text like "rolling" / "opens Jan 2027".
 curated:
+  - title: "AI Product Operations — Storyteller (Remote - Tunisia, up to EUR 25,000)"
+    org: Storyteller
+    url: https://storyteller.applytojob.com/apply/uCjIZJNfRF/AI-Product-Operations
+    deadline: rolling
+    kind: job
+    category: "🛠️ Technical & product support"
+    chance: 70
+    family: product_ops
+    hire: 60
+    career: 80
+    geo: tunisia
+    currency: EUR
+    salary: "up to EUR 25,000/year"
+    schedule: flexible
+    why: "UK SaaS hiring remote in Tunisia, EUR pay, no product years needed"
+    description: "Full-time permanent, fully remote anywhere in Tunisia, up to EUR 25,000/year, 33 days paid leave. Flexible hours, mostly UK weekdays. Product workflows, client onboarding and configuration, investigating issues with AI tools, documentation. Wants SaaS / product ops or transferable skills, AI prompting, comfort with data; sports interest is a plus. Process: 15-min chat, paid take-home task, final interview. Verified on getstoryteller.com on 6 Dec 2026."
   - title: "MLH Fellowship Spring 2027 (remote 12-week program, stipend)"
     org: Major League Hacking
     url: https://fellowship.mlh.com/apply

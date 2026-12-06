@@ -739,6 +739,11 @@ def curated(_terms, items: list | None = None) -> list[Job]:
         j.score = 95.0
         j.check = {"keep": True, "chance": int(it.get("chance", 70)), "family": it.get("family", "event"),
                    "visa": it.get("visa", "none"), "why": it.get("why", "")}
+        extra = {k: it[k] for k in ("hire", "career", "geo", "currency", "salary", "schedule") if k in it}
+        if extra:   # verified by hand: give it the same priority score the AI check would
+            from .screen import priority
+            j.check.update(extra, employer="foreign")
+            j.check["priority"] = priority(j.check)
         out.append(j)
     return out
 

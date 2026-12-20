@@ -86,7 +86,7 @@ def test_prune_removes_sales_unpaid_and_unreachable_but_not_curated_programmes(c
     ("job", "remote", "Remote", "EMEA team", True),
     ("job", "remote", "United States", "Must reside in the US", False),
     ("job", "onsite", "London, UK", "Office based", False),
-    ("job", "onsite", "Dublin, Ireland", "Visa sponsorship is available for this role", False),
+    ("job", "onsite", "Dublin, Ireland", "Visa sponsorship is available for this role", True),   # abroad with sponsorship: wanted since 20 Dec 2026
     ("internship", "onsite", "Paris, France", "Alternance, rythme 3 jours / 2 jours", False),
     ("fellowship", "onsite", "London", "Scholarship", True),
 ])
@@ -140,6 +140,7 @@ def test_role_stem_merges_city_copies():
 def test_thin_caps_repeats_but_keeps_best_and_distinct_roles():
     cfg = {"max_per_company": {"default": 10, "Alt": 2}}
     alt = {f"a{i}": {"title": f"Alternance Développeur - City{i} (F/H)", "company": ["ISCOD", "Iscod Alternance"][i % 2],
+                     "location": f"City{i}, France", "url": f"https://x.test/{i}", "source": "Board",
                      "category": "Alt", "check": {"chance": 50 + i}} for i in range(6)}
     alt["d1"] = {"title": "Alternance Data Analyst", "company": "iSCOD", "category": "Alt", "check": {"chance": 40}}
     alt["d2"] = {"title": "Alternance Cybersécurité", "company": "ISCOD", "category": "Alt", "check": {"chance": 30}}
@@ -152,6 +153,19 @@ def test_thin_caps_repeats_but_keeps_best_and_distinct_roles():
     assert kept_alt == ["a5", "d1"] or sorted(kept_alt) == ["a5", "d1"]   # best copy of the role + next best role, cap 2
     assert all(f"r{i}" in listings for i in range(3)) and "c1" in listings
     assert removed == 6
+    assert [a["url"] for a in listings["a5"]["also"]] == [f"https://x.test/{i}" for i in (4, 3, 2, 1, 0)]   # links kept
+
+
+def test_thin_never_merges_different_jobs_with_the_same_title_start():
+    long = lambda what: f"You will handle {what} for our customers. " * 30
+    j = lambda t, d="", loc="Remote": {"title": t, "company": "Acme", "category": "Jobs", "kind": "job", "location": loc,
+                                       "description": d, "desc_from": "employer" if d else "", "check": {"chance": 60}, "url": t}
+    listings = {"p": j("Support Engineer - Payments"), "i": j("Support Engineer - Identity"),
+                "a": j("Data Analyst (Fraud)", long("fraud reviews")), "b": j("Data Analyst (Marketing)", long("campaign reports")),
+                "r": j("QA Engineer - Remote"), "s": j("QA Engineer"),
+                "x": j("Ops Analyst - Team A", long("payment disputes")), "y": j("Ops Analyst - Team B", long("payment disputes"))}
+    assert main.thin(listings, {}) == 2
+    assert {"p", "i", "a", "b"} <= set(listings) and len({"r", "s"} & set(listings)) == 1 and len({"x", "y"} & set(listings)) == 1
 
 
 def test_new_categories_follow_the_chatgpt_plan(cfg):

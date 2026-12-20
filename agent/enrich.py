@@ -252,6 +252,24 @@ def visa(text: str) -> str:
     return ""
 
 
+RELOCATION = re.compile(r"[^.\n]{0,160}\b(visa sponsorship (is )?(available|offered|provided|possible)|(we|will|can|able to) "
+                        r"(offer |provide )?sponsor\w* (your |a |the )?(visas?|work permits?|skilled worker)|visa (support|assistance)|"
+                        r"sponsorship (is )?available|relocation (support|assistance|package|bonus|allowance|budget|stipend)|"
+                        r"help (you )?(with|to) relocat\w*|we sponsor)\b[^.\n]{0,160}", re.I)
+_IN_TUNISIA = re.compile(r"tunisi|\btunis\b|sousse|sfax|monastir|ariana|ben arous|nabeul|bizerte", re.I)
+
+
+def relocation(kind: str, mode: str, location: str, text: str) -> str:
+    """For a job or internship abroad (on-site or hybrid): the posting's own sentence offering visa sponsorship or
+    relocation help, else "". Without that sentence someone living in Tunisia cannot take it."""
+    if kind not in ("job", "internship") or mode not in ("onsite", "hybrid") or _IN_TUNISIA.search(location or ""):
+        return ""
+    if visa(text) == "rtw":
+        return ""
+    m = RELOCATION.search(text)
+    return " ".join(m.group(0).split())[:240] if m else ""
+
+
 def currency(salary: str, text: str) -> str:
     s = f"{salary} {text[:6000]}"
     if re.search(r"\$\s?\d|\busd\b|us dollars?", s, re.I):
@@ -281,6 +299,7 @@ def apply(r: dict) -> dict:
     r["tunisia"] = tunisia(r.get("location", ""), text)
     r["currency"] = currency(r.get("salary", ""), desc)
     r["visa"] = visa(text) if r.get("tunisia") != "yes" else ""
+    r["relocation"] = relocation(r.get("kind", "job"), r.get("mode", ""), r.get("location", ""), text)
     if r.get("mode") != "remote" and re.search(r"tunisi|\btunis\b|sousse|sfax|monastir|ariana|ben arous|nabeul|bizerte|"
                                                r"manouba|technopole|novation city|el ghazala", r.get("location", ""), re.I):
         r["focus"] = "Tunisia"

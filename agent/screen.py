@@ -73,8 +73,9 @@ For EACH posting below return:
 - "hire": 0-100, how likely she is to be HIRED SOON (seniority fit, how many applicants, junior-friendliness).
 - "career": 0-100, long-term value for a career in AI / fintech (scripted support = low, fraud ops / AI ops = high).
 - "geo": "tunisia" (names Tunisia), "worldwide" (explicitly anywhere, no residence restriction), "region" (Africa,
-  MENA, EMEA or another region that includes Tunisia), "unverified" (remote but eligibility not stated), or
-  "rejected" (restricted to other countries, on-site, hybrid, or relocation).
+  MENA, EMEA or another region that includes Tunisia), "relocation" (on-site or hybrid abroad AND the text offers visa
+  sponsorship or relocation help, so she could move there), "unverified" (remote but eligibility not stated), or
+  "rejected" (restricted to other countries, or on-site / hybrid with no visa sponsorship or relocation help).
 - "currency": "EUR", "USD", "other" (e.g. GBP), "TND" or "unverified".
 - "salary": the pay exactly as published (e.g. "$25/hr", "EUR 25,000/year"), or "" if not stated.
 - "schedule": "flexible", "standard" (normal office hours), "shifts" (rotating / weekend shifts), "night", or "unknown".
@@ -176,7 +177,7 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
     return out
 
 
-GEO_PTS = {"tunisia": 25, "worldwide": 25, "region": 22, "unverified": 10}
+GEO_PTS = {"tunisia": 25, "worldwide": 25, "region": 22, "relocation": 20, "unverified": 10}
 CURRENCY_PTS = {"EUR": 20, "USD": 20, "unverified": 10, "other": 6}
 SCHEDULE_PTS = {"flexible": 10, "standard": 8, "unknown": 6, "shifts": 3, "night": 0}
 

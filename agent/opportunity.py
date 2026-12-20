@@ -4,7 +4,7 @@ Every listing (job, fellowship, scholarship, conference, mobility) gets the same
 ranked, prepared and tracked the same way:
 
   type        job | fellowship | scholarship | conference | mobility
-  elig        {"tunisia": "yes" | "no" | "unknown", "quote": <the sentence it is based on>, "source": <where from>}
+  elig        {"tunisia": "yes" | "relocation" | "no" | "unknown", "quote": <the sentence it is based on>, "source": <where from>}
   funding     {"tuition": "covered" | "partial" | "unknown", "travel": ..., ...}: never just "fully funded"
   fees        "" or the sentence asking her to pay (pay-to-apply is always rejected)
   verdict     "verified" | "check" | "rejected", with "verdict_why" (what is unclear, or why it was rejected)
@@ -176,6 +176,8 @@ def eligibility(r: dict, text: str) -> dict:
     job = opp_type(r) == "job"
     chk = r.get("check") or {}
     geo = chk.get("geo")
+    if job and r.get("relocation"):
+        return {"tunisia": "relocation", "quote": r["relocation"], "source": "posting"}
     if job:
         source, label = str(r.get("source", "")), str(r.get("location", ""))
         own_text = bool(r.get("desc_from")) or not source.startswith("RemJobs")
@@ -206,6 +208,27 @@ def eligibility(r: dict, text: str) -> dict:
     if r.get("tunisia") == "no" and r.get("mode") == "remote":   # on-site abroad is not a "no" by itself
         return {"tunisia": "no", "quote": r.get("location", ""), "source": "location"}
     return {"tunisia": "unknown", "quote": "", "source": ""}
+
+
+AI_FAMILIES = {"ai", "data", "research", "software", "ai_training"}
+AI_TITLE = re.compile(r"\b(ai|ml|machine learning|deep learning|data|llm|nlp|computer vision|software|developer|python|"
+                      r"engineer(ing)?|research|annotat\w*|evaluator)\b", re.I)
+
+
+def group(r: dict) -> str:
+    """The one shelf a listing sits on: "ai" (AI, ML, data, software, research, AI training), "other" (fintech, support,
+    operations, QA...), "intern" (internships), "reloc" (jobs abroad with visa sponsorship / relocation help) or
+    "programs" (fellowships, scholarships, conferences, mobility)."""
+    if opp_type(r) != "job":
+        return "programs"
+    if r.get("kind") == "internship":
+        return "intern"
+    if r.get("relocation"):
+        return "reloc"
+    fam = (r.get("check") or {}).get("family")
+    if fam:
+        return "ai" if fam in AI_FAMILIES else "other"
+    return "ai" if AI_TITLE.search(r.get("title", "")) else "other"
 
 
 def apply(r: dict, today: str = "") -> dict:
@@ -240,7 +263,7 @@ def apply(r: dict, today: str = "") -> dict:
     elif today and r.get("deadline") and r["deadline"] < today:
         verdict, why = "rejected", [f"Deadline passed ({r['deadline']})"]
     else:
-        if el["tunisia"] != "yes":
+        if el["tunisia"] not in ("yes", "relocation"):
             why.append("Tunisia eligibility not stated on the page")
         if typ != "job":
             unclear = [k for k in CORE[typ] if fund[k]["status"] in ("unknown", "claimed")]
@@ -276,7 +299,7 @@ def priority(r: dict, today: str = "") -> int:
     fund = r.get("funding") or {}
     core = CORE.get(typ) or ["stipend"]
     paid = sum({"covered": 1, "partial": 0.5, "claimed": 0.3}.get((fund.get(k) or {}).get("status"), 0) for k in core) / len(core)
-    elig = {"yes": 15, "unknown": 7, "no": 0}[(r.get("elig") or {}).get("tunisia", "unknown")]
+    elig = {"yes": 15, "relocation": 12, "unknown": 7, "no": 0}[(r.get("elig") or {}).get("tunisia", "unknown")]
     urgency = 0
     if today and r.get("deadline") and r["deadline"] >= today:
         left = (datetime.fromisoformat(r["deadline"]) - datetime.fromisoformat(today)).days

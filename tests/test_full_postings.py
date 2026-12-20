@@ -133,6 +133,13 @@ def test_ranked_marks_title_only_and_lowers_it():
     assert t["thin"] and not f["thin"] and f["bal"] > t["bal"]
 
 
+def test_track_a_gets_a_small_head_start(cfg):
+    c = lambda f: {"priority": 70, "family": f}
+    a, b = dashboard.ranked([opportunity.apply(row(id="f", company="A", check=c("fintech_ops"))),
+                             opportunity.apply(row(id="d", company="B", check=c("data")))], cfg.get("family_bonus"))
+    assert a["bal"] == b["bal"] + 5
+
+
 def test_matches_are_judged_again_on_the_full_posting(monkeypatch, cfg):
     from tests.conftest import make_job
     jobs = [make_job(id="x", url="https://jobs.lever.co/a/1", source="RemJobs", work_mode="remote", location="Worldwide"),
@@ -153,3 +160,21 @@ def test_agents_hold_forms_with_sensitive_answers():
     for q in ("First name", "Why do you want to work here?", "LinkedIn profile", "Tell us about a project"):
         assert not rx.search(q), q
     assert "fill.confirm.length" in (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
+
+
+def test_relocation_jobs_and_internships_abroad_need_the_postings_own_offer(cfg):
+    from agent import enrich, match
+    from tests.conftest import make_job
+    offer = " We offer visa sponsorship and a relocation package for the right candidate."
+    body = "You will build machine learning models in Python with our data team. Junior friendly." * 3
+    jobs = [make_job(id="r", title="Machine Learning Engineer", location="Berlin, Germany", work_mode="onsite", description=body + offer),
+            make_job(id="n", title="Machine Learning Engineer", location="Berlin, Germany", work_mode="onsite", description=body),
+            make_job(id="i", title="Machine Learning Summer Intern", location="Amsterdam", work_mode="onsite", kind="internship",
+                     description=body + offer),
+            make_job(id="t", title="Machine Learning Engineer", location="Tunis, Tunisia", work_mode="onsite", description=body + offer)]
+    got = {j.id: j.category for j in match.score_jobs(jobs, "Python machine learning data", cfg)}
+    assert got == {"r": "✈️ Jobs with relocation & visa", "i": "🎓 Internships in AI, data & software"}
+    assert enrich.relocation("job", "onsite", "London", "We cannot offer visa sponsorship. Relocation package.") == ""
+    rec = opportunity.apply(enrich.apply({"id": "r", "title": "ML Engineer", "kind": "job", "mode": "onsite", "location": "Berlin",
+                                          "source": "Lever", "description": body + offer, "url": "https://x.test"}))
+    assert rec["elig"]["tunisia"] == "relocation" and "visa sponsorship" in rec["elig"]["quote"] and rec["verdict"] == "verified"

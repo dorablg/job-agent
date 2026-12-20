@@ -42,7 +42,7 @@ Return ONLY a JSON object with these keys:
  "proof" (list of 2-4 objects with keys "need" and "evidence": the real experience that proves it),
  "leave_out" (list: real experiences or skills that do not help here), "letter_adds" (one sentence: what the letter says that
  the CV does not), "gaps" (list: requirements she does not meet, and the honest way to handle each),
-"fit_summary": 2 sentences on why this is (or is not) a good fit,
+"fit_summary": 2 sentences to the candidate, in the second person ("you have..."), on why this is (or is not) a good fit,
 "stories_used": list of the achievement-bank ids the letter is built on (e.g. ["paypal-cases", "enova"]),
 "ats_score_estimate": integer 0-100 for how well the CV would pass an ATS for this posting after your edits,
 "keywords_to_add": list of missing keywords the candidate CAN truthfully add (with where to add them),

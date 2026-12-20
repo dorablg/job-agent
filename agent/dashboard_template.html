@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,27 +14,27 @@
 <meta http-equiv="Content-Security-Policy" content="__CSP__">
 <meta name="referrer" content="no-referrer">
 <title>Flous Job Board</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>F</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%230f766e'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>F</text></svg>">
 <style>
 :root{
-  --bg:#f5f6fb;--panel:#ffffff;--panel2:#fafbff;--ink:#121527;--muted:#636a82;--faint:#9097ad;--line:#e6e8f0;--soft:#eef0f7;
-  --accent:#4f46e5;--accent2:#7c3aed;--accent-ink:#fff;--accent-bg:#eef0ff;
-  --good:#0f8a5f;--good-bg:#e5f6ee;--warn:#b45309;--warn-bg:#fdf1de;--bad:#c2410c;--bad-bg:#fdeae3;
-  --c-ai:#7c3aed;--c-ai-bg:#f1eafe;--c-sup:#0e7f8f;--c-sup-bg:#e1f5f6;--c-fel:#b7791f;--c-fel-bg:#fbf1dc;
-  --shadow:0 1px 2px rgba(18,21,39,.05),0 4px 14px rgba(18,21,39,.05);--shadow-lg:0 20px 60px rgba(18,21,39,.18);
+  --bg:#f6f5f2;--panel:#ffffff;--panel2:#fbfaf8;--ink:#1d2129;--muted:#5d6370;--faint:#949aa5;--line:#e6e3dd;--soft:#efede8;
+  --accent:#0f766e;--accent2:#0f766e;--accent-ink:#ffffff;--accent-bg:#e3f1ef;
+  --good:#15803d;--good-bg:#e6f4ea;--warn:#a16207;--warn-bg:#fbf3dc;--bad:#b42318;--bad-bg:#fbe9e7;
+  --c-ai:#4338ca;--c-ai-bg:#eceefb;--c-sup:#0f766e;--c-sup-bg:#e3f1ef;--c-fel:#a16207;--c-fel-bg:#fbf3dc;
+  --shadow:0 1px 2px rgba(29,33,41,.04);--shadow-lg:0 20px 60px rgba(18,21,39,.18);
   --paper:#ffffff;--paper-ink:#1b1f2e;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0d0f18;--panel:#151826;--panel2:#181c2c;--ink:#e9ebf5;--muted:#a1a7bd;--faint:#6f7690;--line:#262b40;--soft:#1d2134;
-  --accent:#8b85ff;--accent2:#b18cff;--accent-ink:#0d0f18;--accent-bg:#22224a;
-  --good:#4ad19a;--good-bg:#11291f;--warn:#f3b25b;--warn-bg:#2c2312;--bad:#ff8a65;--bad-bg:#2e1912;
-  --c-ai:#b99cff;--c-ai-bg:#251b3f;--c-sup:#5fd3df;--c-sup-bg:#102b2f;--c-fel:#f0c060;--c-fel-bg:#2c2412;
+  --bg:#121416;--panel:#1a1d21;--panel2:#1e2226;--ink:#e8e9ec;--muted:#a3a8b2;--faint:#6c727d;--line:#2a2f35;--soft:#22262b;
+  --accent:#2dd4bf;--accent2:#2dd4bf;--accent-ink:#0b1513;--accent-bg:#133430;
+  --good:#4ade80;--good-bg:#12291b;--warn:#fbbf24;--warn-bg:#2b2412;--bad:#f87171;--bad-bg:#2e1716;
+  --c-ai:#a5b4fc;--c-ai-bg:#1f2242;--c-sup:#2dd4bf;--c-sup-bg:#133430;--c-fel:#fbbf24;--c-fel-bg:#2b2412;
   --shadow:none;--shadow-lg:0 20px 60px rgba(0,0,0,.5)}}
 :root[data-theme="dark"]{
-  --bg:#0d0f18;--panel:#151826;--panel2:#181c2c;--ink:#e9ebf5;--muted:#a1a7bd;--faint:#6f7690;--line:#262b40;--soft:#1d2134;
-  --accent:#8b85ff;--accent2:#b18cff;--accent-ink:#0d0f18;--accent-bg:#22224a;
-  --good:#4ad19a;--good-bg:#11291f;--warn:#f3b25b;--warn-bg:#2c2312;--bad:#ff8a65;--bad-bg:#2e1912;
-  --c-ai:#b99cff;--c-ai-bg:#251b3f;--c-sup:#5fd3df;--c-sup-bg:#102b2f;--c-fel:#f0c060;--c-fel-bg:#2c2412;
+  --bg:#121416;--panel:#1a1d21;--panel2:#1e2226;--ink:#e8e9ec;--muted:#a3a8b2;--faint:#6c727d;--line:#2a2f35;--soft:#22262b;
+  --accent:#2dd4bf;--accent2:#2dd4bf;--accent-ink:#0b1513;--accent-bg:#133430;
+  --good:#4ade80;--good-bg:#12291b;--warn:#fbbf24;--warn-bg:#2b2412;--bad:#f87171;--bad-bg:#2e1716;
+  --c-ai:#a5b4fc;--c-ai-bg:#1f2242;--c-sup:#2dd4bf;--c-sup-bg:#133430;--c-fel:#fbbf24;--c-fel-bg:#2b2412;
   --shadow:none;--shadow-lg:0 20px 60px rgba(0,0,0,.5)}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -378,6 +378,44 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .sact{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.shead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media (max-width:640px){.sres{flex-direction:column}.sact{flex-direction:row;flex-wrap:wrap}}
 .tk-res{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}.tk-res th,.tk-res td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}.tk-res th{font-weight:600;color:var(--muted);font-size:12px}
+/* ---------- Today and Insights: calm, one idea per block ---------- */
+@media (min-width:641px){.nav .ni{display:none}}
+.tg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.tg button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 13px;font:inherit;font-size:13.5px;cursor:pointer}
+.tg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tg .n{opacity:.7;margin-left:4px;font-size:12px}
+.td-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}
+@media (max-width:900px){.td-grid{grid-template-columns:minmax(0,1fr)}}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+.tcard h3{margin:0;font-size:16px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.tcard .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
+.tcard .line{font-size:13.5px;margin-top:8px;line-height:1.5;display:flex;gap:8px}
+.tcard .line>span:first-child{flex:none;width:18px;text-align:center}
+.tcard .q{color:var(--muted)}
+.tcard .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.odds{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.odds.good{background:var(--good-bg);color:var(--good)}.odds.mid{background:var(--warn-bg);color:var(--warn)}.odds.low{background:var(--soft);color:var(--muted)}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.side h4{margin:0 0 10px;font-size:13px;color:var(--muted);font-weight:600;text-transform:none}
+.side .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.side .row:first-of-type{border-top:0}
+#filters{display:none}body.morefilters #filters{display:flex}
+.ins{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.ins h3{margin:0 0 4px;font-size:16px}.ins .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.ins-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.ins-kpis div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ins-kpis b{display:block;font-size:24px;font-weight:650}.ins-kpis span{color:var(--muted);font-size:12.5px}
+.bars{display:grid;gap:8px}
+.bars .b{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13.5px}
+.bars .t{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;display:flex}
+.bars .t i{display:block;height:100%}
+.bars .v{color:var(--muted);font-size:12.5px;text-align:right}
+@media (max-width:640px){.bars .b{grid-template-columns:100px minmax(0,1fr) 70px}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.irow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
+.irow>span:last-child{flex:none;color:var(--muted);white-space:nowrap}
+.say{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-size:14.5px;line-height:1.55;border-radius:0}
 </style>
 </head>
 <body>
@@ -415,10 +453,11 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
   <div class="topbar"><div class="in">
     <div class="brand"><span class="logo" style="width:34px;height:34px;font-size:17px">F</span><div>Flous<small id="updated"></small></div></div>
     <nav class="nav" id="nav">
-      <button data-view="swipe"><b class="ni">💘</b><span>Swipe</span></button>
-      <button data-view="discover" class="on"><b class="ni">🔎</b><span>Discover</span></button>
+      <button data-view="today" class="on"><b class="ni">☀️</b><span>Today</span></button>
+      <button data-view="discover"><b class="ni">🔎</b><span class="nl-long">All jobs</span><span class="nl-short">Jobs</span></button>
+      <button data-view="pipeline"><b class="ni">📨</b><span class="nl-long">Applications</span><span class="nl-short">Applied</span> <span class="count hidden" id="inboxCount"></span></button>
+      <button data-view="insights"><b class="ni">📈</b><span>Insights</span></button>
       <button data-view="search"><b class="ni">🧭</b><span>Search</span></button>
-      <button data-view="pipeline"><b class="ni">📊</b><span class="nl-long">Applications</span><span class="nl-short">Applied</span> <span class="count hidden" id="inboxCount"></span></button>
       <button data-view="profile"><b class="ni">👤</b><span>Profile</span></button>
     </nav>
     <div class="util">
@@ -431,9 +470,15 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
   <div class="wrap">
     <div class="kpis" id="kpis"></div>
 
+    <!-- TODAY -->
+    <section id="v-today"><div id="today"></div></section>
+
+    <!-- INSIGHTS -->
+    <section id="v-insights" class="hidden"><div id="insights"></div></section>
+
     <!-- DISCOVER -->
-    <section id="v-discover">
-      <header class="phead"><div><h1>Discover</h1><p id="discoverSub">Opportunities matched to your profile, checked by AI.</p></div>
+    <section id="v-discover" class="hidden">
+      <header class="phead"><div><h1>All jobs</h1><p id="discoverSub">Opportunities matched to your profile, checked by AI.</p></div>
         </header>
       <div class="layout">
         <div>
@@ -445,6 +490,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
               <option value="fit">Top priority for me</option><option value="score">Best match score</option><option value="found">Newest</option>
               <option value="ats">Highest ATS</option><option value="deadline">Deadline soonest</option>
             </select>
+            <button class="btn small" id="moreF" type="button">Filters</button>
           </div>
 
           <div class="cards" id="cards"></div>
@@ -525,7 +571,7 @@ const FLAGS = {"United States":"🇺🇸","United Kingdom":"🇬🇧","Germany":
 if(/Win/i.test(navigator.platform || navigator.userAgent)) for(const k in FLAGS) if(/^[\u{1F1E6}-\u{1F1FF}]/u.test(FLAGS[k])) FLAGS[k] = "📍";
 const DEFAULT_F = {checked:true,focus:[],tn:"open",fits:[],cats:[],places:[],modes:[],emp:[],paidOnly:false,exp:"any",degree:"any",langs:["English","French","Arabic"],langStrict:false,deadline:"open",posted:"any",minScore:0,minAts:0,status:"review",types:[],verdict:"hide"};
 
-let D = null, track = {}, F = {...DEFAULT_F}, lastSeen = "", view = "discover", openId = null, dtab = "overview";
+let D = null, track = {}, F = {...DEFAULT_F}, lastSeen = "", view = "today", openId = null, dtab = "overview";
 const $ = s => document.querySelector(s);
 // links come from scraped sites, AI output and email: only http(s) may become clickable (blocks javascript: etc.)
 const safeUrl = u => { try{ const x = new URL(String(u || ""), location.href); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } };
@@ -599,13 +645,21 @@ function sentWith(id, by){
   const r = (D && D.listings || []).find(x => x.id === id); if(!r) return {};
   const kit = r.ai && r.ai.ats_cv, unknown = by === "Gmail";
   return {family: (r.check||{}).family || "", type: typeOf(r), cv: unknown ? "" : (kit && r.ai.master) || masterFor(r),
-    tailored: !unknown && !!kit, profile_v: unknown ? "" : (kit ? r.ai.profile_v : (D.living_profile||{}).version) || ""};
+    tailored: !unknown && !!kit, profile_v: unknown ? "" : (kit ? r.ai.profile_v : (D.living_profile||{}).version) || "",
+    doc: unknown ? undefined : sentCopy(r)};
 }
+/* the exact CV, letter and answers on screen when she marked it applied: kept as they were, whatever Flous rewrites later */
+function sentCopy(r){
+  const t = track[r.id] || {}, ai = r.ai || {}, cv = cvOf(r), letter = t.letter ?? ai.cover_letter ?? "";
+  const answers = (Array.isArray(ai.screening_answers) ? ai.screening_answers : []).map(x => ({question: String(x.question||""), answer: String(x.answer||"")}));
+  return cv || letter || answers.length ? {at: new Date().toISOString(), cv: cv ? clone(cv) : null, letter, answers} : undefined;
+}
+const sentDoc = r => ((track[r.id] || {}).sent || {}).doc || null;
 function setStatus(id, s, by){
   const t = track[id] = track[id] || {};
   if(t.status === s) return;
   t.status = s; t[s+"_at"] = new Date().toISOString();
-  if(s === "applied") t.sent = sentWith(id, by);
+  if(s === "applied" && !(t.sent && t.sent.doc)) t.sent = sentWith(id, by);
   (t.history = t.history || []).push({s, at:t[s+"_at"], by: by||"you"});
   touch(id); store("track", track);
 }
@@ -730,6 +784,8 @@ function init(){
   pv = store("pv") || "overview";
   dbF = Object.assign(dbF, store("dbF") || {});
   $("#csvBtn").onclick = exportCsv;
+  if(store("moreFilters")) document.body.classList.add("morefilters");
+  $("#moreF").onclick = () => store("moreFilters", document.body.classList.toggle("morefilters"));
   renderProfile(); renderAll();
   dbLoad();
   const hash = decodeURIComponent(location.hash.slice(1)); if(hash === "search") go("search"); else if(hash && L().some(r => r.id === hash)) openDrawer(hash);
@@ -738,11 +794,13 @@ function go(v){
   if(v === "inbox"){ v = "pipeline"; pv = "emails"; }   // the old Inbox / Tracker tab lives inside Applications now
   view = v; document.body.dataset.view = v;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  ["swipe","discover","search","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
+  ["today","insights","swipe","discover","search","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
   renderAll(); window.scrollTo(0,0);
 }
 function renderAll(){
   renderKpis();
+  if(view === "today") renderToday();
+  if(view === "insights") renderInsights();
   if(view === "discover"){ renderFilters(); renderCats(); renderCards(); }
   if(view === "pipeline") renderBoard();
   if(view === "swipe") renderSwipe();
@@ -761,12 +819,165 @@ function renderKpis(){
   ].map(([n,t]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join("");
 }
 
+/* older AI notes talk about her in the third person: speak to her instead */
+const toYou = t => String(t || "").replace(/\bDorra has\b/g, "you have").replace(/\bDorra is\b/g, "you are").replace(/\bDorra's\b/g, "your")
+  .replace(/\bDorra\b/g, "you").replace(/(^|[.!?]\s+)you\b/g, (m, p) => p + "You").replace(/(^|[.!?]\s+)your\b/g, (m, p) => p + "Your");
+/* ---------- Today: a short list of jobs she can really be hired for, best first ---------- */
+const SHELVES = [["all","All"],["ai","AI & ML"],["other","Other jobs"],["intern","Internships"],["reloc","Relocation"],["programs","Programs"]];
+const SHELF_NAME = Object.fromEntries(SHELVES);
+const shelfOf = r => r.group || (typeOf(r) !== "job" ? "programs" : r.kind === "internship" ? "intern" : "other");
+let TG = store("todayShelf") || "all";
+const TODAY_N = 8;
+function oddsOf(r){
+  const c = r.check || {}, v = c.hire ?? c.chance;
+  if(v == null) return null;
+  return v >= 70 ? ["good", "Good odds"] : v >= 50 ? ["mid", "Worth a try"] : ["low", "Long shot"];
+}
+/* can she apply from where she lives: the employer's own words say so (or a programme that passed its checks) */
+function canApply(r){
+  if(typeOf(r) !== "job") return r.verdict !== "rejected";
+  return ["yes","relocation"].includes((r.elig || {}).tunisia);
+}
+const rankOf = r => r.bal ?? r.priority ?? r.score ?? 0;
+function todayPool(){
+  return L().filter(r => !r.ghost && !r.closed && ["new","saved"].includes(st(r.id)) && r.verdict !== "rejected"
+    && !(r.company && muted.includes(r.company.toLowerCase())) && (days(r.deadline) ?? 1) >= 0);
+}
+function todayCard(r){
+  const o = oddsOf(r), el = r.elig || {}, c = r.check || {}, kit = !!(r.ai && r.ai.cover_letter);
+  const where = r.mode === "remote" ? "Remote" : (r.location || "Location not stated");
+  const pay = r.salary || (r.currency && r.currency !== "unverified" ? r.currency : "");
+  const okLine = typeOf(r) !== "job" ? (r.verdict === "verified" ? ["✓", "Checked: open to you, funding confirmed"] : ["!", r.verdict_why || "Check the details"])
+    : el.tunisia === "relocation" ? ["✈", `Visa or relocation offered: <span class="q">“${esc(String(el.quote).slice(0, 120))}”</span>`]
+    : ["✓", `Hires from Tunisia${el.quote ? `: <span class="q">“${esc(String(el.quote).slice(0, 110))}”</span>` : ""}`];
+  return `<article class="tcard" data-id="${esc(r.id)}">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+      <div style="min-width:0"><h3>${esc(r.title)}</h3>
+      <div class="meta">${esc([r.company, where.length > 60 ? where.slice(0, 60) + "…" : where, pay].filter(Boolean).join(" · "))}</div></div>
+      ${o ? `<span class="odds ${o[0]}">${o[1]}</span>` : ""}</div>
+    <div class="line"><span style="color:var(--good)">${okLine[0]}</span><span>${okLine[1]}</span></div>
+    ${c.why ? `<div class="line"><span style="color:var(--muted)">→</span><span>${esc(c.why)}</span></div>` : ""}
+    ${r.deadline ? `<div class="line"><span style="color:var(--warn)">⏰</span><span>Apply by ${fmtDate(r.deadline)}</span></div>` : ""}
+    <div class="acts"><button class="btn ${kit ? "primary" : ""} small" data-open>${kit ? "Review application" : "Open"}</button>
+      <button class="btn ghost small" data-save>${st(r.id) === "saved" ? "Saved" : "Save"}</button>
+      <button class="btn ghost small" data-na>Not for me</button></div></article>`;
+}
+function renderToday(){
+  const pool = todayPool(), sure = pool.filter(canApply);
+  const n = k => sure.filter(r => k === "all" || shelfOf(r) === k).length;
+  if(TG !== "all" && !n(TG)) TG = "all";
+  const shelf = sure.filter(r => TG === "all" || shelfOf(r) === TG).sort((a, b) => rankOf(b) - rankOf(a));
+  const top = shelf.slice(0, TODAY_N), unsure = pool.filter(r => !canApply(r) && (TG === "all" || shelfOf(r) === TG)).length;
+  const apps = unifiedApps(), sent = apps.filter(a => !["queued","saved"].includes(a.status));
+  const waiting = sent.filter(a => a.status === "applied"), follow = waiting.filter(a => workDays(a.first) >= FOLLOW_UP);
+  const today = new Date().toISOString().slice(0, 10), month = new Date(Date.now() - 30 * 864e5).toISOString();
+  const tasks = apps.filter(a => !["rejected","withdrawn","expired"].includes(a.status))   // a closed application has nothing left to do
+    .flatMap(a => a.actions.filter(x => x.due ? x.due >= today : (x.date || "") >= month).map(x => ({a, x})))
+    .sort((p, q) => (p.x.due || "9999").localeCompare(q.x.due || "9999")).slice(0, 4);
+  const hello = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
+  $("#today").innerHTML = `<header class="phead"><div><h1>${hello}, ${esc((D.applicant || {}).first_name || "")}</h1>
+      <p>${shelf.length ? `${Math.min(TODAY_N, shelf.length)} of ${shelf.length} ${TG === "all" ? "opportunities" : SHELF_NAME[TG].toLowerCase()} you can apply to from where you live, best first.` : "Nothing new you can apply to right now."}</p></div>
+      <div class="pact"><button class="btn small" data-swipe>Swipe through them</button></div></header>
+    <div class="tg">${SHELVES.map(([k, t]) => `<button class="${TG === k ? "on" : ""}" data-shelf="${k}">${t}<span class="n">${n(k)}</span></button>`).join("")}</div>
+    <div class="td-grid"><div>${top.map(todayCard).join("") || `<div class="tcard"><h3>All caught up</h3><p class="muted" style="margin:6px 0 0">New jobs arrive every few hours. Meanwhile, see <a href="#" data-all>all jobs</a>.</p></div>`}
+      <p class="muted" style="font-size:13px;margin:12px 2px">${shelf.length > TODAY_N ? `${shelf.length - TODAY_N} more in <a href="#" data-all>All jobs</a>. ` : ""}${unsure ? `${unsure} more where the employer doesn't say they hire from Tunisia: they're in All jobs, but expect quick automatic rejections there.` : ""}</p></div>
+      <aside class="side"><h4>Your applications</h4>
+        <div class="row"><span>Waiting for a reply</span><b>${waiting.length}</b></div>
+        <div class="row"><span>Follow up now</span><b style="color:${follow.length ? "var(--warn)" : "inherit"}">${follow.length}</b></div>
+        <div class="row"><span>Tests and interviews</span><b>${sent.filter(a => ["assessment","interview"].includes(a.status)).length}</b></div>
+        ${tasks.length ? `<h4 style="margin-top:14px">To do</h4>${tasks.map(({a, x}) => `<div class="row" style="display:block"><b style="font-weight:600">${esc(a.company)}</b><br><span class="muted" style="font-size:13px">${esc(x.action || x.summary || "")}${x.due ? ` · by ${fmtDate(x.due)}` : ""}</span></div>`).join("")}` : ""}
+        ${follow.length ? `<h4 style="margin-top:14px">Follow up with</h4>${follow.slice(0, 4).map(a => `<div class="row"><span>${esc(a.company)}</span><span class="muted">${workDays(a.first)} work days</span></div>`).join("")}` : ""}
+        <p style="margin:12px 0 0"><a href="#" data-insights>Why you get rejected →</a></p></aside></div>`;
+  const T = $("#today");
+  T.querySelectorAll("[data-shelf]").forEach(b => b.onclick = () => { TG = b.dataset.shelf; store("todayShelf", TG); renderToday(); });
+  T.querySelectorAll("[data-all]").forEach(a => a.onclick = e => { e.preventDefault(); F.group = TG; store("filters", F); go("discover"); });
+  T.querySelectorAll("[data-insights]").forEach(a => a.onclick = e => { e.preventDefault(); go("insights"); });
+  T.querySelector("[data-swipe]").onclick = () => go("swipe");
+  T.querySelectorAll(".tcard[data-id]").forEach(c => c.onclick = e => {
+    const id = c.dataset.id;
+    if(e.target.closest("[data-na]")) return notApplicable(id);
+    if(e.target.closest("[data-save]")){ setStatus(id, st(id) === "saved" ? "new" : "saved"); return renderToday(); }
+    openDrawer(id); if(e.target.closest("[data-open]") && (L().find(x => x.id === id) || {}).ai){ dtab = "kit"; renderDrawer(); }
+  });
+}
+
+/* ---------- Insights: what the replies say, from the real records only ---------- */
+const PLACE_RX = [["UK", /\b(uk|united kingdom|england|scotland|wales|london|manchester|leeds|edinburgh|bristol|birmingham|cambridge|oxford|newcastle|windsor|cardiff|glasgow)\b/i],
+  ["US or Canada", /\b(us|usa|united states|canada|new york|san francisco|california|texas|boston|seattle|toronto)\b/i],
+  ["Tunisia", /tunis/i],
+  ["Gulf", /\b(uae|dubai|abu dhabi|qatar|doha|saudi|riyadh|kuwait|bahrain|oman)\b/i],
+  ["Europe", /\b(europe|eu|emea|france|paris|germany|berlin|munich|italy|milan|turin|rome|messina|spain|madrid|barcelona|netherlands|amsterdam|ireland|dublin|belgium|portugal|lisbon|poland|hungary|austria|switzerland|sweden|denmark|czech|greece)\b/i],
+  ["Remote", /remote|anywhere|worldwide|online/i]];
+function placeOf(a){
+  const r = a.listing && L().find(x => x.id === a.listing);
+  const said = r ? (r.mode === "remote" ? "remote " + (r.location || "") : `${r.location || ""} ${r.focus || ""}`) : "";
+  const mail = (a.events.find(e => e.where) || {}).where || "";
+  const text = said || `${mail} ${a.role || ""}`;
+  const hit = PLACE_RX.find(([, rx]) => rx.test(text));
+  if(hit && hit[0] === "Remote"){ const other = PLACE_RX.slice(0, 5).find(([, rx]) => rx.test(text)); return other && /emea|europe|uk|us\b/i.test(text) ? "Remote, but " + other[0] : "Remote"; }
+  return hit ? hit[0] : "Not known";
+}
+function shelfOfApp(a){
+  const r = a.listing && L().find(x => x.id === a.listing);
+  if(r) return shelfOf(r);
+  if(!["job","internship"].includes(a.type)) return "programs";
+  if(/\bintern|placement|graduate (scheme|programme)/i.test(a.role || "")) return "intern";
+  const f = familyOf(a);
+  return ["ai","data","research","software","ai_training"].includes(f) ? "ai" : "other";
+}
+function rejectedAt(a){
+  const e = a.events.filter(x => x.type === "rejection").map(x => x.date).sort()[0];
+  return e || (track[a.listing] || {}).rejected_at || "";
+}
+function bars(rows, total){
+  const max = Math.max(1, ...rows.map(r => r.n));
+  return `<div class="bars">${rows.map(r => `<div class="b"><span>${esc(r.label)}</span><span class="t">${r.parts.map(([v, c]) => `<i style="width:${100 * v / max}%;background:${c}"></i>`).join("")}</span><span class="v">${r.v}</span></div>`).join("")}</div>`;
+}
+function renderInsights(){
+  const apps = unifiedApps().filter(a => !["queued","saved"].includes(a.status));
+  const good = a => gotFurther(a) || a.status === "offer";
+  const rej = apps.filter(a => a.status === "rejected" && !good(a));
+  const pos = apps.filter(good), wait = apps.filter(a => !good(a) && a.status !== "rejected");
+  if(!apps.length){ $("#insights").innerHTML = `<header class="phead"><div><h1>Insights</h1><p>Once you apply, this page shows what the replies say.</p></div></header>`; return; }
+  const C = {rej: "var(--bad)", pos: "var(--good)", wait: "var(--faint)"};
+  const speed = rej.map(a => { const d = rejectedAt(a); return d && a.first ? Math.max(0, Math.round((new Date(d) - new Date(a.first)) / 864e5)) : null; });
+  const B = [["The same day", d => d === 0], ["1 to 3 days", d => d >= 1 && d <= 3], ["4 to 14 days", d => d >= 4 && d <= 14], ["More than 2 weeks", d => d > 14], ["Date not known", d => d === null]];
+  const fast = speed.filter(d => d !== null && d <= 3).length;
+  const firstScreen = rej.filter(a => !a.events.some(e => ["assessment","interview"].includes(e.type))).length;
+  const by = (keyOf, order) => { const g = {};
+    for(const a of apps){ const k = keyOf(a); const x = g[k] = g[k] || {label: k, n: 0, r: 0, p: 0, w: 0}; x.n++; if(rej.includes(a)) x.r++; else if(pos.includes(a)) x.p++; else x.w++; }
+    return Object.values(g).sort((a, b) => (order ? order.indexOf(a.label) - order.indexOf(b.label) : 0) || b.n - a.n)
+      .map(x => ({...x, parts: [[x.r, C.rej], [x.p, C.pos], [x.w, C.wait]], v: `${x.r} no · ${x.p} yes`})); };
+  const places = by(placeOf), shelves = by(a => SHELF_NAME[shelfOfApp(a)], SHELVES.map(s => s[1]));
+  const worst = places.filter(x => x.n >= 3 && x.p === 0 && x.label !== "Not known").sort((a, b) => b.r - a.r)[0];
+  const best = places.filter(x => x.p > 0).sort((a, b) => b.p / b.n - a.p / a.n)[0];
+  const says = [
+    rej.length ? `${fast} of your ${rej.length} rejections came within 3 days, and ${firstScreen} came before any test or interview. A no that fast usually comes from an automatic check (where you live, your right to work, or a required year of experience) before anyone reads your CV.` : "",
+    worst ? `None of your ${worst.n} applications to jobs based in ${worst.label === "Remote, but UK" ? "the UK" : worst.label} got a positive reply (${worst.r} rejected). Flous now only puts jobs that hire from Tunisia, or offer a visa, in Today.` : "",
+    best ? `Your positive replies came most from ${best.label.toLowerCase() === "remote" ? "remote roles and programmes open to anyone" : best.label}: ${best.p} of ${best.n}.` : "",
+    apps.length < 30 ? `This is ${apps.length} applications in total, so treat it as a strong hint, not proof.` : ""].filter(Boolean);
+  const guessed = apps.filter(a => a.events.some(e => e.where_guess)).length;
+  $("#insights").innerHTML = `<header class="phead"><div><h1>Insights</h1><p>What your ${apps.length} applications and their replies say. Only real emails and your own marks are counted.</p></div></header>
+    <div class="ins-kpis"><div><b>${apps.length}</b><span>Applications sent</span></div><div><b style="color:var(--bad)">${rej.length}</b><span>Rejected</span></div>
+      <div><b style="color:var(--good)">${pos.length}</b><span>Tests, interviews, offers or acceptances</span></div><div><b>${wait.length}</b><span>No answer yet</span></div></div>
+    <div class="ins"><h3>What this means</h3>${says.map(s => `<p class="say">${esc(s)}</p>`).join("")}</div>
+    ${rej.length ? `<div class="ins"><h3>How fast they said no</h3><p class="sub">Days from applying to the rejection email.</p>
+      ${bars(B.map(([label, f]) => { const v = speed.filter(f).length; return {label, n: v, parts: [[v, C.rej]], v: String(v)}; }).filter(x => x.n))}</div>` : ""}
+    <div class="ins"><h3>Where the job was based</h3><p class="sub">From the job listing, or from the email.${guessed ? ` For ${guessed}, the AI guessed the country from the company's name.` : ""}</p>
+      ${bars(places)}<div class="legend"><span><i style="background:var(--bad)"></i>Rejected</span><span><i style="background:var(--good)"></i>Positive reply</span><span><i style="background:var(--faint)"></i>No answer yet</span></div></div>
+    <div class="ins"><h3>By kind of opportunity</h3>${bars(shelves)}</div>
+    ${pos.length ? `<div class="ins"><h3>What worked</h3>${pos.map(a => `<div class="irow"><span><b style="font-weight:600">${esc(a.company)}</b>${a.role ? ` · ${esc(a.role)}` : ""}</span><span class="muted">${esc(STATUSES[a.status] || a.status)}</span></div>`).join("")}</div>` : ""}
+    <div class="ins"><h3>Rejections, one by one</h3>${rej.map(a => { const d = rejectedAt(a), n = d && a.first ? Math.round((new Date(d) - new Date(a.first)) / 864e5) : null;
+      return `<div class="irow"><span><b style="font-weight:600">${esc(a.company)}</b>${a.role ? ` · ${esc(a.role)}` : ""}<br><span class="muted" style="font-size:12.5px">${esc(placeOf(a))}</span></span><span class="muted" style="white-space:nowrap">${n === null ? "" : n === 0 ? "same day" : n + " d"}</span></div>`; }).join("") || `<p class="muted">None.</p>`}</div>`;
+}
+
 /* ---------- filters ---------- */
 function places(r){ const p = [...(r.countries||[]), ...(r.regions||[])]; return p.length ? p : ["Not specified"]; }
 function match(r, skip){
   if(r.ghost) return false;  // closed listings only live in My applications
   const s = st(r.id);
   if(skip !== "cats" && F.cats.length && !F.cats.includes(r.category)) return false;
+  if(skip !== "group" && F.group && F.group !== "all" && SHELF_NAME[F.group] && shelfOf(r) !== F.group) return false;
   if(skip !== "types" && F.types.length && !F.types.includes(typeOf(r))) return false;
   if(F.verdict === "hide" && r.verdict === "rejected") return false;
   if(F.verdict === "verified" && r.verdict !== "verified") return false;
@@ -866,19 +1077,11 @@ const CAT_GROUPS = [
 const groupOf = c => (CAT_GROUPS.find(([, , re]) => re.test(c)) || CAT_GROUPS[0])[0];
 const shortCat = c => String(c || "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
 function renderCats(){
-  const cc = counts("cats", r => r.category);
-  const g = F.group || "all";
-  const inG = c => g === "all" || groupOf(c) === g;
-  const gCount = k => D.categories.filter(c => k === "all" || groupOf(c) === k).reduce((n, c) => n + (cc[c] || 0), 0);
-  const sub = g === "all" ? "" : `<div class="cats sub">${D.categories.filter(inG).map(c =>
-    `<button class="cat ${F.cats.length === 1 && F.cats[0] === c ? "on" : ""}" data-c="${esc(c)}">${esc(shortCat(c))} <span class="n">${cc[c]||0}</span></button>`).join("")}</div>`;
-  $("#cats").innerHTML = `<div class="seg groups"><button class="${g==="all"?"on":""}" data-g="all">All <span class="n">${gCount("all")}</span></button>${CAT_GROUPS.map(([k, t]) =>
-    `<button class="${g===k?"on":""}" data-g="${k}">${t} <span class="n">${gCount(k)}</span></button>`).join("")}</div>${sub}`;
-  const apply = () => { store("filters", F); renderFilters(); renderCats(); renderCards(); };
-  $("#cats").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.group = b.dataset.g;
-    F.cats = F.group === "all" ? [] : D.categories.filter(c => groupOf(c) === F.group); apply(); });
-  $("#cats").querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const c = b.dataset.c;
-    F.cats = F.cats.length === 1 && F.cats[0] === c ? D.categories.filter(x => groupOf(x) === F.group) : [c]; apply(); });
+  if(F.group && !SHELF_NAME[F.group]){ F.group = "all"; F.cats = []; }   // older saved filters used other groups
+  const g = F.group || "all", cc = counts("group", shelfOf);
+  const total = Object.values(cc).reduce((a, b) => a + b, 0);
+  $("#cats").innerHTML = `<div class="tg">${SHELVES.map(([k, t]) => `<button class="${g === k ? "on" : ""}" data-g="${k}">${t}<span class="n">${k === "all" ? total : cc[k] || 0}</span></button>`).join("")}</div>`;
+  $("#cats").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.group = b.dataset.g; F.cats = []; store("filters", F); renderFilters(); renderCats(); renderCards(); });
 }
 
 /* ---------- cards ---------- */
@@ -921,7 +1124,11 @@ function badges(r){
   if(r.degree) b.push(`<span class="bd">🎓 ${esc(r.degree)}</span>`);
   (r.languages||[]).forEach(l => b.push(`<span class="bd ${F.langs.includes(l)?"":"warn"}">🗣 ${esc(l)}</span>`));
   if(r.ai) b.push(`<span class="bd acc">✍️ Kit ready</span>`);
-  return b.join("");
+  if(r.relocation) b.unshift(`<span class="bd good" title="${esc(r.relocation)}">✈️ Visa or relocation offered</span>`);
+  // one badge per fact: "Paid in USD", "USD" and "💰 $25/hr" say the same thing; so do two "Open to Tunisia"
+  const text = h => h.replace(/<[^>]+>/g, "").replace(/[^\p{L}\p{N}$€%.,/ -]/gu, "").trim();
+  const seen = new Set(), pay = b.some(h => /💰|Paid in/.test(h));
+  return b.filter(h => { const t = text(h); if(seen.has(t) || (pay && /^(USD|EUR)$/.test(t)) || (/Paid in/.test(t) && b.some(x => /💰/.test(x)))) return false; seen.add(t); return true; }).join("");
 }
 function renderCards(){
   const sort = $("#sort").value;
@@ -939,8 +1146,8 @@ function renderCards(){
         <div class="c-cat">${esc(shortCat(r.category))}${r.found>lastSeen?'<span class="newtag">NEW</span>':""}</div>
         <div class="c-title">${esc(r.title)}</div>
         <div class="c-sub">${r.company?`<b style="color:var(--ink);font-weight:600">${esc(r.company)}</b> · `:""}${esc((r.location||"Location not stated").length>90?r.location.slice(0,90)+"…":(r.location||"Location not stated"))} · via ${esc(r.source)}${r.posted?` · posted ${fmtDate(r.posted)}`:""}</div>
-        <div class="badges">${topBadges(r)}</div>
-        ${r.kind!=="fellowship"||r.ats?`<div class="atsline">ATS ${Math.round(r.ats)}%${cvOf(r)&&atsCheck(r,cvOf(r)).n?` → <b style="color:var(--accent)">${atsCheck(r,cvOf(r)).after}%</b> with tailored CV`:""}<span class="bar"><i style="width:${Math.min(100,r.ats)}%"></i></span></div>`:""}
+        <div class="badges">${topBadges(r, 3)}</div>
+        ${false?`<div class="atsline">ATS ${Math.round(r.ats)}%${cvOf(r)&&atsCheck(r,cvOf(r)).n?` → <b style="color:var(--accent)">${atsCheck(r,cvOf(r)).after}%</b> with tailored CV`:""}<span class="bar"><i style="width:${Math.min(100,r.ats)}%"></i></span></div>`:""}
       </div>
       <div class="c-side">
         <span class="pill ${s}">${SICON[s]} ${STATUSES[s]}</span>
@@ -1011,12 +1218,13 @@ function tabOverview(r){
     ["Experience", r.exp_years == null ? "Not stated" : r.exp_years ? r.exp_years+"+ years" : "Entry level"],
     ["Degree", r.degree || "Not stated"], ["Languages", (r.languages||[]).join(", ") || "Not stated"],
     ["Posted", r.posted ? fmtDate(r.posted) : "—"], ["Found by agent", fmtDate(r.found)], ["Source", r.source],
+    ...((r.also||[]).length ? [["Also posted on", r.also.map(a => safeUrl(a.url) ? `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">${esc(a.source || "link")}</a>` : esc(a.source||"")).join(", ")]] : []),
     ["ATS keywords", r.kind==="fellowship" && !r.ats ? "n/a" : `${Math.round(r.ats)}%` + (cvOf(r)&&atsCheck(r,cvOf(r)).n?` → ${atsCheck(r,cvOf(r)).after}% with tailored CV`:"")]];
   const reqs = Array.isArray(ai.key_requirements) && ai.key_requirements.length ? ai.key_requirements.map(q => typeof q === "object" ?
       `<div class="req"><span>${q.met==="yes"?"✅":q.met==="partial"?"⚠️":"❌"}</span><div>${esc(q.requirement)}<small>${esc(q.evidence||"")}</small></div></div>` : `<div class="req"><span>•</span><div>${esc(q)}</div></div>`).join("")
     : (r.requirements||[]).length ? (r.requirements||[]).map(q => `<div class="req"><span>•</span><div>${esc(q)}</div></div>`).join("") + `<p class="muted" style="font-size:12.5px;margin-bottom:0">Generate the apply kit to check each requirement against your CV.</p>` : `<p class="muted">The posting doesn't list requirements clearly. Open the posting to read them.</p>`;
   const tips = ai.boost_tips ? list(ai.boost_tips) : (r.tips || []);
-  return `${r.check?`<div class="sec"><b>🤖 Realistic chance: ${r.check.chance}%</b><p class="muted" style="margin:4px 0 0">${esc(r.check.why||"")}</p></div>`:""}${ai.fit_summary?`<div class="sec" style="border-color:var(--accent);background:var(--accent-bg)"><b>🧠 Fit</b><p style="margin:6px 0 0">${esc(ai.fit_summary)}</p></div>`:""}
+  return `${r.check?`<div class="sec"><b>🤖 Realistic chance: ${r.check.chance}%</b><p class="muted" style="margin:4px 0 0">${esc(r.check.why||"")}</p></div>`:""}${ai.fit_summary?`<div class="sec" style="border-color:var(--accent);background:var(--accent-bg)"><b>🧠 Fit</b><p style="margin:6px 0 0">${esc(toYou(ai.fit_summary))}</p></div>`:""}
   ${evidenceHTML(r)}
   <div class="sec"><h3>Key facts</h3><div class="facts">${facts.map(([k,v]) => `<div class="fact"><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div></div>
   <div class="sec"><h3>Requirements ${ai.key_requirements?"vs your CV":""}</h3>${reqs}</div>
@@ -1031,7 +1239,7 @@ function tabOverview(r){
 /* Why Flous believes this is open to you and what is paid: the exact sentences, never a guess. */
 function evidenceHTML(r){
   if(!r.elig) return "";
-  const E = {yes:"✅ Open to Tunisia", no:"⛔ Not open to Tunisia", unknown:"❔ Not stated: check before applying"};
+  const E = {yes:"✅ Open to Tunisia", relocation:"✈️ Abroad, with visa sponsorship or relocation help", no:"⛔ Not open to Tunisia", unknown:"❔ Not stated: check before applying"};
   const FS = {covered:"✅ Covered", partial:"🟡 Partly covered", claimed:"❔ Says “fully funded”, no detail", no:"✖ Not paid", unknown:"— Not stated"};
   const fund = Object.entries(r.funding || {}).filter(([k, v]) => v.status !== "unknown" || (typeOf(r) !== "job" && ["tuition","travel","accommodation","stipend"].includes(k) && !(typeOf(r) === "conference" && k === "tuition")));
   return `<div class="sec"><h3>${VERDICT[r.verdict] ? VERDICT[r.verdict][1] : "Verification"}</h3>
@@ -1133,9 +1341,15 @@ function planHTML(ai){
     ${line("✂️", "Left out on purpose", txt(p.leave_out))}${line("💌", "What the letter adds", esc(p.letter_adds || ""))}${line("⚠️", "Gaps, and how to handle them", txt(p.gaps))}</details>`;
 }
 function tabKit(r){
-  const ai = r.ai || {}, t = track[r.id] || {};
-  const letter = t.letter ?? ai.cover_letter ?? "";
-  const qa = Array.isArray(ai.screening_answers) ? ai.screening_answers : [];
+  const ai = r.ai || {}, t = track[r.id] || {}, doc = sentDoc(r);
+  const letter = doc ? doc.letter || "" : t.letter ?? ai.cover_letter ?? "";
+  const qa = doc ? doc.answers || [] : Array.isArray(ai.screening_answers) ? ai.screening_answers : [];
+  const sentBox = doc ? `<div class="sec" style="border-color:var(--good)"><b>📌 This is exactly what you sent on ${fmtDate(doc.at)}.</b> <span class="muted">The CV, letter and answers below are kept as they were, so you can reread them before an interview. Flous never changes them.</span></div>` : "";
+  if(doc) return `${sentBox}<div class="sec"><div class="steps">
+    <div class="step"><div><h4>The CV you sent</h4>${doc.cv?`<button class="btn small" data-a="pdf">⬇ PDF</button> <button class="btn small" data-a="word">⬇ Word</button> <button class="btn small ghost" data-a="tabcv">Preview</button>`:`<span class="muted">No tailored CV was on screen when you applied.</span>`}</div></div>
+    <div class="step"><div><h4>The cover letter you sent</h4><textarea readonly>${esc(letter)}</textarea>
+      <div style="margin-top:6px"><button class="btn small" data-a="copyletter">📋 Copy</button> <button class="btn small" data-a="letterpdf">⬇ PDF</button></div></div></div>
+    <div class="step"><div><h4>Your answers</h4>${qa.length ? qa.map(x => `<div class="qa"><b>${esc(x.question)}</b><p>${esc(x.answer)}</p></div>`).join("") : `<span class="muted">None saved.</span>`}</div></div></div></div>`;
   const stale = ai.profile_v && (D.living_profile||{}).version && ai.profile_v !== D.living_profile.version;
   return `${!r.ai?genHint(r):""}${stale?`<div class="sec" style="border-color:#f59e0b"><b>🔄 Written from an older version of your profile.</b> <span class="muted">Regenerate the kit to use your latest facts.</span></div>`:""}<div id="kitcheck">${checkHTML(r)}</div>${planHTML(r.ai)}<div class="sec"><div class="steps">
     <div class="step"><div><h4>Download your ATS CV for this job</h4>
@@ -1184,7 +1398,7 @@ function pdfDownload(name, b64){ download(name, FLOUS_RESUME.toBytes(b64), "appl
 /* ---------- ATS CV: edited copy, live ATS check, keyword verification ---------- */
 let cvMode = "preview";
 const clone = o => JSON.parse(JSON.stringify(o));
-function cvOf(r){ const t = track[r.id]; return (t && t.cv) || ((r.ai||{}).ats_cv ? FLOUS_RESUME.lockCv(clone(r.ai.ats_cv), D.base_cvs, r.ai.student_ok === true) : null); }
+function cvOf(r){ const t = track[r.id], d = sentDoc(r); if(d && d.cv) return d.cv; return (t && t.cv) || ((r.ai||{}).ats_cv ? FLOUS_RESUME.lockCv(clone(r.ai.ats_cv), D.base_cvs, r.ai.student_ok === true) : null); }
 function saveCv(r, c){ setField(r.id, "cv", c); }
 const kwRe = k => new RegExp("(?<![a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?(?![a-z0-9])", "i");
 const has = (k, text) => kwRe(k).test(text);
@@ -1266,7 +1480,9 @@ function removeKeyword(c, k){
 function tabCV(r){
   const c = cvOf(r);
   if(!c) return genHint(r) || `<div class="empty">No ATS CV for this listing yet.</div>`;
-  const edited = !!(track[r.id] && track[r.id].cv);
+  const edited = !!(track[r.id] && track[r.id].cv), sent = sentDoc(r);
+  if(sent && sent.cv) return `<div class="sec" style="border-color:var(--good)"><b>📌 The CV you sent on ${fmtDate(sent.at)}.</b> <span class="muted">Kept exactly as it was.</span>
+    <div style="margin-top:8px"><button class="btn small primary" data-a="pdf">⬇ PDF</button> <button class="btn small" data-a="word">⬇ Word</button></div></div><div class="paper">${cvHTML(c)}</div>`;
   return `${atsPanel(r, c)}
     <div class="sec" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <span style="display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-right:auto">
@@ -1322,7 +1538,7 @@ function cvPlain(c){ return [c.name,c.headline,c.contact,"","PROFESSIONAL SUMMAR
   "EDUCATION",...(c.education||[]).map(e => typeof e==="object"?`${e.degree} — ${e.school}${e.dates?` (${e.dates})`:""}`:e),"","CERTIFICATIONS",...list(c.certifications).map(s=>"• "+s),"","LANGUAGES",list(c.languages).join(", ")].filter(x => x!==undefined).join("\n"); }
 async function action(r, a, btn){
   const ai = r.ai || {}, fname = `${(D.applicant||{}).first_name||"CV"}_${(D.applicant||{}).last_name||""}_${r.company||r.title}`;
-  const letter = () => (track[r.id] && track[r.id].letter) ?? ai.cover_letter ?? "";
+  const letter = () => (sentDoc(r) || {}).letter ?? (track[r.id] && track[r.id].letter) ?? ai.cover_letter ?? "";
   if(a === "gen") return generate(r, btn);
   if(a === "na") return notApplicable(r.id);
   if(a === "tabcv"){ dtab = "cv"; return renderDrawer(); }
@@ -1464,7 +1680,7 @@ function swipeCardHTML(r, back){
     <div class="badges">${badges(r)}</div>
     ${c.why?`<div class="why">🤖 <b>${c.chance}% chance</b> — ${esc(c.why)}</div>`:""}
     ${dl!==null?`<p style="margin:6px 0"><b>⏰ Deadline:</b> ${fmtDate(r.deadline)} (${dl<0?"closed":dl+" days left"})</p>`:""}
-    ${ai.fit_summary?`<p style="margin:6px 0">🧠 ${esc(ai.fit_summary)}</p>`:""}
+    ${ai.fit_summary?`<p style="margin:6px 0">🧠 ${esc(toYou(ai.fit_summary))}</p>`:""}
     <p class="muted" style="white-space:pre-wrap;font-size:13.5px;margin-top:10px">${esc((r.description||"").slice(0,700))}${(r.description||"").length>700?"…":""}</p>
     <button class="btn small" data-sdetails style="margin-top:6px">Full details & apply kit</button>
   </div>`;
@@ -1693,6 +1909,16 @@ function trackerApps(){
   }
   return Object.values(apps).sort((a,b) => (b.last||"").localeCompare(a.last||""));
 }
+/* working days (Monday to Friday) since a date: follow-ups are due after 10 of them, about two working weeks */
+const workDays = iso => { if(!iso) return null; const d = new Date(iso), now = new Date(); let n = 0;
+  for(d.setDate(d.getDate() + 1); d <= now; d.setDate(d.getDate() + 1)) if(d.getDay() % 6) n++; return n; };
+const FOLLOW_UP = 10;
+/* days from sending to the first real reply (a test, interview, offer, rejection or question; not the automatic receipt) */
+function replyDays(a){
+  const r = a.events.filter(e => e.type !== "confirmation" && e.date && e.date >= (a.first || "")).map(e => e.date).sort()[0];
+  return r && a.first ? Math.max(0, Math.round((new Date(r) - new Date(a.first)) / 864e5)) : null;
+}
+const median = v => { const x = [...v].sort((a, b) => a - b), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : Math.round((x[m-1] + x[m]) / 2)) : null; };
 const daysSince = iso => iso ? Math.floor((Date.now() - new Date(iso)) / 864e5) : null;
 function weeklyChart(apps){
   const weeks = [], now = new Date();
@@ -1742,7 +1968,7 @@ function unifiedApps(){
     a.next = a.actions.length ? (a.actions[a.actions.length-1].action || a.actions[a.actions.length-1].summary)
       : a.status === "queued" ? "Agents will apply when you press “Let agents apply”"
       : a.status === "saved" ? (a.note || "Apply when ready")
-      : a.status === "applied" && daysSince(a.first) >= 14 ? "No reply for 2+ weeks: send a polite follow-up"
+      : a.status === "applied" && workDays(a.first) >= FOLLOW_UP ? `No reply after ${workDays(a.first)} working days: send a polite follow-up`
       : a.status === "applied" ? "Wait for their reply" : a.status === "rejected" ? "" : (e ? e.summary : "");
     a.due = (a.actions.find(m => m.due) || {}).due || "";
   }
@@ -1804,12 +2030,13 @@ function overviewHTML(apps){
   const today = new Date().toISOString().slice(0, 10);
   const todo = [...apps.flatMap(a => a.actions.filter(m => m.repeat || !m.due || m.due >= today).map(m => ({a, m}))).sort((x,y) => (x.m.due||"9999").localeCompare(y.m.due||"9999")).slice(0, 10)
       .map(({a, m}) => `<div><span>${MAILICON[m.type]||"❓"}</span><span><b>${esc(a.company)}</b>${a.role?` · ${esc(a.role)}`:""}<br><span class="muted">${esc(m.action || m.summary)}</span></span>${m.repeat?`<span class="bd">🔁 ${esc(m.repeat.replace("weekly on ","every "))}</span>`:m.due?`<span class="bd warn">⏰ ${esc(fmtDate(m.due))}</span>`:"<span></span>"}</div>`),
-    ...waits.filter(a => daysSince(a.first) >= 14).slice(0, 6).map(a => `<div><span>⏳</span><span><b>${esc(a.company)}</b>${a.role?` · ${esc(a.role)}`:""}<br><span class="muted">No reply for ${daysSince(a.first)} days: a short, polite follow-up email can help.</span></span><span></span></div>`)];
+    ...waits.filter(a => workDays(a.first) >= FOLLOW_UP).slice(0, 6).map(a => `<div><span>⏳</span><span><b>${esc(a.company)}</b>${a.role?` · ${esc(a.role)}`:""}<br><span class="muted">No reply after ${workDays(a.first)} working days: a short, polite follow-up email can help.</span></span><span></span></div>`)];
   const byCo = {};
   sent.forEach(a => { const c = a.events.length || 1; byCo[a.company] = (byCo[a.company] || 0) + c; });
   const recent = [...apps].filter(a => a.last).sort((a,b) => (b.last||"").localeCompare(a.last||"")).slice(0, 6)
     .map(a => `<div><span><span class="pill ${a.status}">${AP_LABEL[a.status]}</span></span><span><b>${esc(a.company)}</b>${a.role?` · ${esc(a.role)}`:""}</span><span class="muted">${fmtDate(a.last)}</span></div>`).join("");
-  return `<div class="tk-kpis">${kpi(sent.length, "Applications sent", `${n("queued") + n("saved")} more queued / saved`)}${kpi(waits.length, "Waiting for a reply", waits.length ? `≈ ${avgWait} days on average` : "")}${kpi(n("assessment") + n("interview"), "Tests & interviews")}${kpi(n("offer"), "Offers & acceptances 🎉")}${kpi(n("rejected"), "Rejections", "part of the game: keep going")}${kpi(rate + "%", "Response rate", `${replied} of ${sent.length} replied`)}</div>
+  return `<div class="tk-kpis">${kpi(sent.length, "Applications sent", `${n("queued") + n("saved")} more queued / saved`)}${kpi(waits.length, "Waiting for a reply", waits.length ? `≈ ${avgWait} days on average` : "")}${kpi(n("assessment") + n("interview"), "Tests & interviews")}${kpi(n("offer"), "Offers & acceptances 🎉")}${kpi(n("rejected"), "Rejections", "part of the game: keep going")}${kpi(rate + "%", "Response rate", `${replied} of ${sent.length} replied`)}${(() => { const w = sent.map(replyDays).filter(x => x !== null);
+    return kpi(w.length ? median(w) + " d" : "–", "Typical time to a reply", w.length ? `median of ${w.length} repl${w.length > 1 ? "ies" : "y"}` : "no replies yet"); })()}</div>
     <div class="tk-card" style="margin-bottom:12px"><h3>Where everything stands</h3><div class="tk-split">${split}</div><div class="tk-keys">${keys}</div></div>
     <div class="tk-grid">
       <div class="tk-card"><h3>📊 Funnel</h3><div class="funnel">${steps.map(([t, v]) => `<div class="row"><span>${t}</span><div class="bar"><i style="width:${sent.length ? Math.max(2, 100 * v / sent.length) : 0}%"></i></div><b>${v}</b></div>`).join("")}</div>
@@ -1843,7 +2070,7 @@ function renderDb(){
         <td class="nw" style="font-size:12.5px">${esc((D.types||{})[a.type] || "")}</td>
         <td>${a.listing && a.src !== "email" ? `<select data-st="${esc(a.listing)}">${Object.entries(STATUSES).filter(([k]) => !["new","skip"].includes(k)).map(([k,v]) => `<option value="${k}" ${a.status===k?"selected":""}>${SICON[k]||""} ${v}</option>`).join("")}</select>` : `<span class="pill ${a.status}">${AP_LABEL[a.status]}</span>`}</td>
         <td class="src">${srcIcon[a.src]}</td><td class="nw">${fmtDate(a.first)}</td><td class="nw">${fmtDate(a.last)}</td>
-        <td class="nw">${w === null ? "" : `<span class="${w >= 14 ? "bd warn" : ""}">${w} d</span>`}</td>
+        <td class="nw">${w === null ? "" : `<span class="${workDays(new Date(Date.now() - w * 864e5).toISOString()) >= FOLLOW_UP ? "bd warn" : ""}">${w} d</span>`}</td>
         <td style="font-size:12.5px;max-width:280px">${esc(a.next || "")}${a.due ? ` <span class="bd warn">⏰ ${esc(a.due)}</span>` : ""}</td>
         <td class="nw">${mail && safeUrl(mail.link) ? `<a class="btn small" href="${esc(safeUrl(mail.link))}" target="_blank" rel="noopener noreferrer">Gmail ↗</a>` : ""}${a.listing ? ` <a href="#" class="btn small ghost" data-open="${esc(a.listing)}">Job</a>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<div class="empty"><div style="font-size:34px">🗃</div><b>Nothing here</b><p class="muted">Try another filter, or swipe right on jobs to start.</p></div>`}`;

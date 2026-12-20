@@ -75,6 +75,34 @@ categories:
   # ---------------------------------------------------------------------------------------------
 
   # A. Fintech, payments & financial operations (very high): your PayPal disputes / investigations experience
+  # Internships in her field: remote, or abroad when the posting offers visa sponsorship / relocation help
+  - name: "🎓 Internships in AI, data & software"
+    kinds: [internship]
+    work_modes: [remote, unknown, onsite, hybrid]
+    student: true
+    bonus: 30
+    match_in: title
+    tiers:
+      Excellent: [machine learning, ml, artificial intelligence, ai, deep learning, data science, data scientist, nlp, llm,
+        computer vision, ai research, research engineer, applied scientist]
+      Very good: [data analyst, data analytics, data engineer, software engineer, software engineering, software developer,
+        python, backend, full stack, fintech, fraud, risk, quantitative, analytics]
+    exclude_title: [sales, marketing, recruiter, hr, legal, accounting, design, graphic]
+    boost_any: [summer, "2027", python, pytorch, machine learning, llm, relocation, visa, housing, stipend, paid, usd, eur]
+
+  # Jobs abroad that offer visa sponsorship or relocation help (the posting must say so)
+  - name: "✈️ Jobs with relocation & visa"
+    kinds: [job]
+    work_modes: [onsite, hybrid]
+    student: false
+    bonus: 24
+    match_in: title
+    tiers:
+      Excellent: [*ai, *data]
+      Very good: [*fin, *ops]
+    exclude_title: [sales, recruiter, architect, principal, staff, head]
+    boost_any: [junior, graduate, entry level, associate, python, sql, relocation, visa sponsorship, fintech, payments]
+
   - name: "💳 Fintech, payments & risk ops"
     kinds: [job, internship]
     work_modes: [remote, unknown]
@@ -307,8 +335,10 @@ categories:
       computer science, fintech, innovation, women, young, africa, tunisia, master, masters, msc, fully funded]
 
 # Used to query search-capable sources (Jobicy tags, Himalayas search, Remotive).
-search_terms: [technical support, payments operations, customer success, ai trainer, data analyst, product support, fraud, deep learning, ai engineer, data scientist, data analyst, fintech, fraud,
-  technical operations, technical support, mlops, ai trainer, quantitative, part time, part-time, freelance,
+# Payments, fraud, risk and support first (some boards only read the first few): her strongest experience.
+search_terms: [payments operations, fraud, technical support, kyc, chargeback, ai trainer, data analyst, trust and safety,
+  customer success, product support, transaction monitoring, risk operations, aml, payment support, deep learning,
+  ai engineer, data scientist, fintech, technical operations, mlops, ai trainer, quantitative, part time, part-time, freelance,
   ai tutor, data annotation, french, arabic, solutions engineer, business analyst, consultant, product analyst]
 
 # Workable job search. Each location gets these searches; "Tunisia" = remote jobs open in Tunisia;
@@ -521,6 +551,9 @@ max_per_company:
   "🎓💼 Alternance & work-study": 3     # schools post near-identical alternance ads by the dozen
 min_score: 40                 # 0-100; raise to get fewer, better alerts
 max_alerts_per_run: 15
+# A small head start in "Top priority for me" for the kinds of work that use her payments and support experience
+# (Track A). Measured on 20 Dec 2026: only 17 of 98 jobs were in these families.
+family_bonus: {fintech_ops: 5, tech_support: 3}
 max_ai_tailoring_per_run: 6   # new matches that get a full apply kit each run (free AI quota)
 max_backfill_kits_per_run: 6  # older good matches that still have no kit
 screen_new_per_run: 200       # new matches the AI checks each run
@@ -861,7 +894,10 @@ adzuna:
     remote ai trainer, remote data annotation, remote technical support, remote customer support french,
     remote french speaking customer support, remote bilingual customer support, remote customer success,
     remote payments operations, remote fraud analyst, remote kyc analyst, remote trust and safety, remote back office,
-    remote freelance python, remote contract data analyst, visa sponsorship data analyst, visa sponsorship machine learning,
+    remote chargeback analyst, remote transaction monitoring, remote aml analyst, remote risk operations, remote payment support,
+    remote freelance python, remote contract data analyst, machine learning internship, data science internship,
+    ai research intern, summer internship machine learning, relocation machine learning engineer, relocation data scientist,
+    visa sponsorship machine learning engineer, visa sponsorship fraud analyst, visa sponsorship data analyst, visa sponsorship machine learning,
     visa sponsorship data scientist, visa sponsorship graduate, visa sponsorship software engineer,
     visa sponsorship technical support, relocation junior data, télétravail data, télétravail support client]
 
@@ -870,7 +906,8 @@ adzuna:
 remjobs:
   pages: 3
   seniority: [entry, internship, mid]
-  queries: [payments, fraud, disputes, kyc, technical support, product support, customer success, ai trainer,
+  queries: [payments, fraud, disputes, kyc, aml, chargeback, transaction monitoring, risk operations, trust and safety,
+    payment support, merchant support, technical support, product support, customer success, ai trainer,
     llm, evaluator, data analyst, python, qa, french, arabic]
 
 alignerr:
@@ -889,6 +926,8 @@ jooble:
     Abu Dhabi, Doha, Riyadh, Remote]
   queries: [junior data analyst, machine learning intern, data science intern, ai engineer junior, graduate data analyst,
     junior python developer, fraud analyst, kyc analyst, payments operations, technical support engineer,
+    chargeback analyst, transaction monitoring analyst, summer internship machine learning, ai research intern,
+    data science summer intern, visa sponsorship machine learning, relocation data scientist, aml analyst, trust and safety analyst, risk operations analyst,
     application support analyst, ai trainer, data annotation, paid internship data, alternance data]
 reed:
   per_run: 24

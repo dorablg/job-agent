@@ -53,6 +53,7 @@ Emails:
 Return ONLY JSON: {{"results": [ {{"i": <email number>, "type": one of {types}, "company": "<company name or ''>",
 "role": "<the job / programme she applied for, or ''>",
 "listing_id": "<id from the known list if it clearly matches, else ''>", "summary": "<1 sentence>",
+"where": "<where the job or programme is based, as the email says it (city and/or country, or 'remote'), else ''>",
 "action": "<what she should do next, or ''>", "due": "<YYYY-MM-DD if a date/deadline is given, else ''>",
 "tasks": [ {{"what": "<one concrete thing she must do, short>", "due": "<YYYY-MM-DD or ''>",
 "repeat": "<'weekly on sunday' style if it repeats, else ''>", "until": "<YYYY-MM-DD the repeating ends, or ''>"}} ]}} ]}}
@@ -215,7 +216,7 @@ def classify(mails: list[dict], listings: dict) -> list[dict]:
             results.append({
                 "key": m["key"], "date": m["date"], "from": m["from"], "subject": m["subject"], "type": t,
                 "company": r.get("company", ""), "role": str(r.get("role", ""))[:120], "listing_id": lid,
-                "summary": r.get("summary", ""),
+                "summary": r.get("summary", ""), "where": str(r.get("where") or "")[:60],
                 "tasks": [t for t in (r.get("tasks") or []) if isinstance(t, dict) and t.get("what")][:8],
                 "action": r.get("action", ""), "due": r.get("due", ""),
                 "link": "https://mail.google.com/mail/u/0/#search/" + urllib.parse.quote(f"rfc822msgid:{m['msgid']}")
@@ -261,5 +262,40 @@ def check(listings: dict, notify=None) -> list[dict]:
                    + (f"\n👉 {e(r['action'])}" if r["action"] else "")
                    + (f"\n⏰ due {e(r['due'])}" if r["due"] else ""), r["link"])
     rows = new + rows
+    locate(rows)
     _save_responses(rows)
     return rows
+
+
+LOCATE = """For each job or programme application below, say where the job or programme is based: a city and/or country,
+"remote", or "" if you cannot tell. Use the email's words first. If they don't say, you may use what you know for sure
+about the organisation (e.g. "Monzo" is in the UK); then set "guess": true. Never invent.
+
+{items}
+
+Return ONLY JSON: {{"results": [{{"i": <number>, "where": "<place or 'remote' or ''>", "guess": true}}]}}"""
+
+
+def locate(rows: list[dict], limit: int = 80) -> int:
+    """Fills "where" for replies saved before it was asked (once each; "where_checked" marks the ones looked at)."""
+    todo = [r for r in rows if "where" not in r and not r.get("where_checked")][:limit]
+    if not todo or not llm.available():
+        return 0
+    items = "\n".join(f"#{i} {r.get('company', '')} | {r.get('role', '')} | {r.get('subject', '')} | {r.get('summary', '')}"
+                      for i, r in enumerate(todo))
+    try:
+        res = llm.ask_json(LOCATE.format(items=items), temperature=0.1).get("results", [])
+    except Exception as ex:
+        print(f"  gmail locate failed: {ex}")
+        return 0
+    done = 0
+    for x in res:
+        try:
+            r = todo[int(x["i"])]
+        except Exception:
+            continue
+        r["where"], r["where_guess"] = str(x.get("where") or "")[:60], bool(x.get("guess"))
+        done += 1
+    for r in todo:
+        r["where_checked"] = True
+    return done

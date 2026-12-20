@@ -129,6 +129,8 @@ def upsert(listings: dict, new: dict) -> None:
         new["found"] = old.get("found", new["found"])
         if "ai" not in new and "ai" in old:
             new["ai"] = old["ai"]
+        if old.get("also") and not new.get("also"):   # links to the same job on other sites
+            new["also"] = old["also"]
         if old.get("desc_from") and not new.get("desc_from"):   # never go back to a title-only text
             for k in ("description", "desc_from", "desc_checked", "desc_url", "employer_location"):
                 new[k] = old.get(k, "")
@@ -148,6 +150,10 @@ def _unique(rows: list[dict]) -> list[dict]:
         k = _dupe_key(r)
         if k not in best or ("ai" in r and "ai" not in best[k]):
             best[k] = r
+    for r in rows:   # the copies' links stay on the one shown
+        b = best[_dupe_key(r)]
+        if b is not r and r.get("url") and r["url"] != b.get("url") and r["url"] not in {a.get("url") for a in b.get("also") or []}:
+            b["also"] = [*(b.get("also") or []), {"source": r.get("source", ""), "url": r["url"], "title": r.get("title", "")}]
     return [r for r in rows if best[_dupe_key(r)] is r]
 
 
@@ -169,17 +175,18 @@ def with_csp(html: str, sites: list[str] | None = None) -> str:
     return html.replace("__CSP__", CSP.format(script=hashes or "'none'", sites=origins), 1)
 
 
-def ranked(rows: list[dict]) -> list[dict]:
+def ranked(rows: list[dict], bonus: dict | None = None) -> list[dict]:
     """Adds "thin" (title only) and "bal", the ranking score behind "Top priority for me": the agreed priority, minus a
     little when eligibility is not proven or there is no real description, balanced so that one company or one kind of
     work cannot fill the top (screen.balance)."""
     scored = []
     for r in rows:
         chk = r.get("check") or {}
-        base = chk.get("priority", r.get("priority") or chk.get("chance", 0) * 0.6)
+        base = chk.get("priority", r.get("priority") or chk.get("chance", 0) * 0.6) + (bonus or {}).get(chk.get("family"), 0)
         r["thin"] = describe.is_thin(r)
+        r["group"] = opportunity.group(r)
         if opportunity.opp_type(r) == "job":
-            base -= (6 if (r.get("elig") or {}).get("tunisia") != "yes" else 0) + (8 if r["thin"] else 0)
+            base -= (6 if (r.get("elig") or {}).get("tunisia") not in ("yes", "relocation") else 0) + (8 if r["thin"] else 0)
         scored.append((r.get("company", ""), chk.get("family") or r.get("type", ""), base))
     for r, b in zip(rows, screen.balance(scored), strict=True):
         r["bal"] = b
@@ -195,7 +202,7 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
     sites = [s for s in (cfg.get("opportunity_search") or {}).get("sites", []) if s.startswith("https://")]
     payload = {
         "generated": datetime.now(UTC).isoformat(),
-        "listings": ranked(_unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found),
+        "listings": ranked(_unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found, cfg.get("family_bonus")),
         "responses": responses or [],
         "categories": [c["name"] for c in cfg.get("categories", [])],
         "types": opportunity.TYPES,

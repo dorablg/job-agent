@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import os
 import re
@@ -288,7 +289,8 @@ def backfill_kits(listings: dict, cv_text: str, cfg: dict) -> None:
     have = {dashboard._dupe_key(r) for r in listings.values() if "ai" in r and not stale(r)}
     todo = [r for r in listings.values() if ("ai" not in r or stale(r)) and r.get("check") and r.get("kind") != "event"]
     bal = dict(zip((r["id"] for r in todo), screen.balance(
-        [(r.get("company", ""), r["check"].get("family", ""), rank(r["check"])) for r in todo]), strict=True))
+        [(r.get("company", ""), r["check"].get("family", ""), rank(r["check"]) + (cfg.get("family_bonus") or {}).get(r["check"].get("family"), 0))
+         for r in todo]), strict=True))
     todo.sort(key=lambda r: ("ai" not in r, bal[r["id"]], FIT_RANK.get(r.get("fit"), 0)), reverse=True)
     picked, keys = [], set(have)
     for r in todo:
@@ -345,13 +347,41 @@ def role_stem(title: str) -> str:
     return " ".join(re.sub(r"[^\w\s]", " ", t).split())
 
 
+# words that say where or how a role is done, never what it is: "Support Engineer - Remote" is "Support Engineer"
+_NOT_THE_ROLE = set(["remote", "hybrid", "onsite", "on", "site", "full", "part", "time", "contract", "freelance", "permanent", "temporary", "cdi", "cdd", "stage", "internship", "apprentissage", "alternance", "new", "urgent", "all", "genders", "worldwide", "anywhere", "emea", "europe", "americas", "apac", "global", "home", "office"])
+
+
+def _words(s: str) -> set[str]:
+    return set(re.sub(r"[^\w\s]", " ", _GENDER.sub(" ", (s or "").lower())).split())
+
+
+def same_opening(a: dict, b: dict) -> bool:
+    """Two listings with the same role stem are one opening only when nothing says they differ: the rest of the
+    title is a place, work mode or contract, or both full postings say the same thing. "Support Engineer - Payments"
+    and "Support Engineer - Identity" stay two jobs. When in doubt, both stay."""
+    wa, wb = _words(a.get("title", "")), _words(b.get("title", ""))
+    places = _words(a.get("location", "")) | _words(b.get("location", "")) | _NOT_THE_ROLE
+    if (wa ^ wb) <= places:
+        return True
+    if describe.is_thin(a) or describe.is_thin(b):
+        return False
+    body = lambda r: " ".join((r.get("description") or "").replace(r.get("title", ""), " ").split())[:1500]
+    return difflib.SequenceMatcher(None, body(a), body(b)).quick_ratio() >= 0.9 and \
+        difflib.SequenceMatcher(None, body(a), body(b)).ratio() >= 0.9
+
+
+def _also(r: dict) -> list[dict]:
+    return [{"source": r.get("source", ""), "url": r.get("url", ""), "title": r.get("title", "")}] + list(r.get("also") or [])
+
+
 # "ISCOD", "iSCOD" and "Iscod Alternance" are one school; "Acme Careers" is Acme
 _COMPANY_NOISE = re.compile(r"\b(alternance|recrutement|careers?|jobs?|hiring|group|groupe|ltd|limited|inc|sas|sa|gmbh|srl|plc|llc)\b", re.I)
 
 
 def thin(listings: dict, cfg: dict) -> int:
-    """At most one listing per role per company, and a cap per company and category (best chance first).
-    Stops one school or agency (e.g. 20 near-identical alternance ads) from flooding the board."""
+    """One listing per opening per company (copies merged into the best one, their links kept under "also"), and a cap
+    per company and category (best chance first). Stops one school or agency (e.g. 20 near-identical alternance ads)
+    from flooding the board, without merging different jobs that share a title start."""
     caps = cfg.get("max_per_company", {}) or {}
     default_cap = int(caps.get("default", 10)) if isinstance(caps, dict) else int(caps)
     cap_for = lambda cat: int(caps.get(cat, default_cap)) if isinstance(caps, dict) else default_cap
@@ -367,15 +397,20 @@ def thin(listings: dict, cfg: dict) -> int:
     for keys in groups.values():
         keys.sort(key=lambda k: rank(listings[k]), reverse=True)
         cap = cap_for(listings[keys[0]].get("category", ""))
-        stems, kept = set(), 0
+        kept: list[str] = []
         for k in keys:
-            stem = role_stem(listings[k].get("title", ""))
-            if stem in stems or kept >= cap:
+            r = listings[k]
+            twin = next((x for x in kept if role_stem(listings[x].get("title", "")) == role_stem(r.get("title", ""))
+                         and same_opening(listings[x], r)), None)
+            if twin:
+                seen = {a["url"] for a in listings[twin].get("also") or []} | {listings[twin].get("url")}
+                listings[twin]["also"] = (list(listings[twin].get("also") or [])
+                                          + [a for a in _also(r) if a["url"] not in seen])[:10]
+            if twin or len(kept) >= cap:
                 del listings[k]
                 removed += 1
                 continue
-            stems.add(stem)
-            kept += 1
+            kept.append(k)
     return removed
 
 

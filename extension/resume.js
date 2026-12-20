@@ -140,7 +140,7 @@ var FLOUS_RESUME = (() => {
   function header(S, s, name, headline, items) {
     const nameRuns = smallCaps(name || "", "R", s * 2.45);
     S.para(nameRuns, { center: true, lead: s * 2.2 });
-    if (headline) { S.y -= s * 0.15; S.para([{ t: headline, f: "I", size: s * 1.02 }], { center: true, lead: s * 1.3 }); }
+    if (headline) { S.y -= s * 0.5;   /* a clear gap: ATS readers keep the name and the headline on separate lines */ S.para([{ t: headline, f: "I", size: s * 1.02 }], { center: true, lead: s * 1.3 }); }
     /* contact line: items separated by thin bars, links underlined and clickable */
     const cs = s * 0.92, sep = "  |  ", sepW = width(codes(sep), "R", cs);
     const parts = items.map(it => ({ ...it, cs: codes(it.text), w: width(codes(it.text), "R", cs) }));

@@ -56,6 +56,20 @@ def test_unreadable_pages_wait_before_a_retry(monkeypatch):
     assert len(calls) == 2
 
 
+def test_a_short_posting_is_a_real_posting(monkeypatch):
+    short = "Answer customers by chat and email. French and English needed. Remote from any country, part-time."
+    auto = ("Support Engineer at Acme. Remote, open to people in Tunisia (RemJobs: worldwide). Seniority: entry. "
+            "Type: full-time. Team: customer-support. Skills: 1, 4.")
+    assert describe.is_thin(row(description="")) and describe.is_thin(row()) and describe.is_thin(row(description=auto))
+    assert not describe.is_thin(row(description=short)) and "TITLE ONLY" not in screen._item(row(description=short))
+    c = {"priority": 80, "family": "qa"}
+    a, b = (dashboard.ranked([opportunity.apply(row(check=dict(c), description=d))])[0] for d in (short, short + " " + LONG))
+    assert not a["thin"] and a["bal"] == b["bal"]      # same job, same rank, whatever the length
+    monkeypatch.setattr(describe, "_get", lambda url, **k: Resp(data={"content": short, "location": {"name": "Remote"}}))
+    r = row(description=auto)
+    assert describe.fill([r], today="2026-12-20") == [r] and short in r["description"] and r["desc_from"] == "employer"
+
+
 def test_digest_keeps_what_comes_late():
     text = "We are a nice company. " * 100 + "You must be based in Germany. Minimum 5 years of experience required."
     d = screen.digest(text)

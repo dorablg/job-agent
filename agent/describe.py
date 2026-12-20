@@ -2,8 +2,8 @@
 the apply kit were working almost blind. This reads the real posting on the employer's own page: the public API of the
 job board when there is one, else the page's JobPosting data, else its visible text.
 
-A job whose posting could not be read keeps its short text and is "title only": it is never shown as verified and
-ranks a little lower. Nothing is guessed.
+What counts is what the text says, not how long it is: a short posting is a real posting. Only a job with no text of its
+own (an automatic line built from its title and labels) is "title only": it ranks a little lower. Nothing is guessed.
 """
 from __future__ import annotations
 
@@ -18,8 +18,10 @@ import requests
 from .sources import clean
 
 UA = {"User-Agent": "Mozilla/5.0 (compatible; Flous job agent)"}
-THIN = 600            # shorter than this = the source gave no real description
-MIN_POSTING = 500     # a page with less text than this is not a posting
+SHORT = 600           # shorter than this = see if the employer's page says more
+MIN_POSTING = 500     # loose page text shorter than this is menus and buttons, not a posting
+MIN_OFFICIAL = 80     # a text published as this job's description (job board API or page data) may be this short
+AUTO_TEXT = re.compile(r"\(RemJobs: [^)]*\)\. Seniority: ")   # the line sources.remjobs builds from labels
 MAX_DESC = 6000       # same cap as dashboard.record
 GONE, WRONG = "gone", "wrong job"
 ATS_HOST = re.compile(r"(^|\.)(greenhouse\.io|lever\.co|applytojob\.com|breezy\.hr|recruitee\.com)$")
@@ -117,7 +119,7 @@ def from_html(page: str, title: str = "") -> tuple[str, str]:
             continue
         for p in _postings(data):
             text = clean(html.unescape(str(p.get("description") or "")))
-            if len(text) >= MIN_POSTING:
+            if len(text) >= MIN_OFFICIAL:
                 if not _same_job(title, str(p.get("title") or "")):
                     return WRONG, ""
                 return text, _names(p.get("applicantLocationRequirements"))
@@ -154,7 +156,7 @@ def fetch(url: str, title: str = "") -> tuple[str, str]:
             got = _greenhouse(name, parse_qs(u.query)["gh_jid"][0])
     except (AttributeError, TypeError, KeyError):
         got = ("", "")
-    if len(got[0]) >= MIN_POSTING:
+    if len(got[0]) >= MIN_OFFICIAL:
         return got
     r = _get(url)
     if r is None:
@@ -164,10 +166,20 @@ def fetch(url: str, title: str = "") -> tuple[str, str]:
     return from_html(r.text[:1_500_000], title) if r.ok else ("", "")
 
 
-def is_thin(r: dict) -> bool:
-    """True when all we have is a title and keywords (no real posting text)."""
+def is_short(r: dict) -> bool:
+    """A short text from a job site: worth looking for a fuller one on the employer's page. Never held against the job."""
     return r.get("kind", "job") in ("job", "internship") and not r.get("desc_from") \
-        and not str(r.get("source", "")).startswith("Curated") and len(" ".join((r.get("description") or "").split())) < THIN
+        and not str(r.get("source", "")).startswith("Curated") and len(" ".join((r.get("description") or "").split())) < SHORT
+
+
+def is_thin(r: dict) -> bool:
+    """True when the job has no text of its own: nothing, its title again, or the automatic line made from its labels."""
+    if not is_short(r):
+        return False
+    text = " ".join((r.get("description") or "").split())
+    for name in (r.get("title"), r.get("company")):
+        text = text.replace(" ".join((name or "").split()) or "\0", "")
+    return bool(AUTO_TEXT.search(text)) or len(re.findall(r"\w+", text)) < 8
 
 
 def readable(r: dict) -> bool:
@@ -183,7 +195,7 @@ def fill(rows: list[dict], limit: int = 150, recheck_days: int = 5, today: str |
     from .sources import pmap
     today = today or date.today().isoformat()
     redo = (date.fromisoformat(today) - timedelta(days=recheck_days)).isoformat()
-    todo = [r for r in rows if is_thin(r) and readable(r)
+    todo = [r for r in rows if is_short(r) and readable(r)
             and (r.get("desc_checked", "") <= redo or r.get("desc_url") != r["url"])][:limit]
     gained = []
     for r, (text, where) in zip(todo, pmap(lambda r: fetch(r["url"], r.get("title", "")), todo, workers=workers), strict=True):
@@ -192,7 +204,7 @@ def fill(rows: list[dict], limit: int = 150, recheck_days: int = 5, today: str |
             r["closed"] = True
         elif text == WRONG:   # the link finder picked another job: look for the right link again later
             r["link_how"] = "careers"
-        elif len(text) >= MIN_POSTING:
+        elif text and (is_thin(r) or len(text) >= len(r.get("description") or "")):
             r["employer_location"] = where[:200]
             r["description"] = (f"Location on the employer's page: {where[:200]}\n" if where else "") + text
             r["description"] = r["description"][:MAX_DESC]

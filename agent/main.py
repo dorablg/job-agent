@@ -147,7 +147,7 @@ def reuse_full_postings(jobs: list[Job], known: dict) -> None:
     """Postings already read on an earlier run: use that text from the start, not the source's one-line summary."""
     for j in jobs:
         old = known.get(j.id) or {}
-        if old.get("desc_from") and describe.is_thin({"kind": j.kind, "source": j.source, "description": j.description}):
+        if old.get("desc_from") and describe.is_short({"kind": j.kind, "source": j.source, "description": j.description}):
             j.description = old["description"]
             for k in DESC_KEYS:
                 setattr(j, k, old.get(k, ""))

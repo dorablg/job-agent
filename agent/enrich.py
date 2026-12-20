@@ -281,6 +281,23 @@ def currency(salary: str, text: str) -> str:
     return ""
 
 
+# the rest of the world, for on-site and hybrid jobs (20 Dec 2026: she searches every country)
+_REGIONS = [
+    ("North America", re.compile(r"united states|\busa?\b|canada|new york|san francisco|seattle|boston|austin|chicago|"
+                                 r"los angeles|toronto|montreal|vancouver|ottawa|\b(ca|ny|tx|wa|ma|il)\b", re.I)),
+    ("Asia & Pacific", re.compile(r"singapore|hong kong|japan|tokyo|korea|seoul|china|shanghai|beijing|india|bangalore|"
+                                  r"bengaluru|mumbai|delhi|hyderabad|malaysia|kuala lumpur|indonesia|jakarta|philippines|"
+                                  r"manila|vietnam|thailand|bangkok|taiwan|australia|sydney|melbourne|brisbane|perth|"
+                                  r"new zealand|auckland|wellington", re.I)),
+    ("Africa", re.compile(r"south africa|cape town|johannesburg|nigeria|lagos|kenya|nairobi|egypt|cairo|morocco|casablanca|"
+                          r"rabat|algeria|ghana|accra|rwanda|kigali|senegal|dakar", re.I)),
+    ("Latin America", re.compile(r"brazil|s[aã]o paulo|rio de janeiro|mexico|argentina|buenos aires|chile|santiago|"
+                                 r"colombia|bogot[aá]|peru|lima|uruguay|costa rica", re.I)),
+    ("Middle East", re.compile(r"turkey|t[uü]rkiye|istanbul|israel|tel aviv|jordan|amman|lebanon|beirut", re.I)),
+]
+_REGION = re.compile("|".join(f"(?:{rx.pattern})" for _, rx in _REGIONS), re.I)
+
+
 def apply(r: dict) -> dict:
     """Adds the filter fields to a dashboard record (works on old records too)."""
     desc = r.get("description", "")
@@ -320,6 +337,8 @@ def apply(r: dict) -> dict:
                    r"copenhagen|finland|helsinki|norway|oslo|estonia|tallinn|luxembourg|poland|warsaw|krakow|czech|prague|"
                    r"malta|cyprus|greece|athens|lithuania|vilnius|latvia|riga", r.get("location", ""), re.I) and r.get("mode") != "remote":
         r["focus"] = "Europe"
+    elif r.get("mode") != "remote" and (reg := _REGION.search(r.get("location", ""))):
+        r["focus"] = next(name for name, rx in _REGIONS if rx.search(reg.group(0)))
     elif r.get("mode") == "remote":
         r["focus"] = "Remote (Tunisia)" if r.get("tunisia") == "yes" else "Remote"
     else:

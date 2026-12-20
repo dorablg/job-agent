@@ -205,6 +205,9 @@ TN_PLACE = re.compile(r"tunisi|\btunis\b|sousse|sfax|monastir|ariana|ben arous|n
 _ANYWHERE = re.compile(r"^\s*(remote|anywhere|worldwide|global|online|work from home|télétravail|teletravail)\b", re.I)
 
 
+_TN_PLACE = re.compile(r"tunisi|tunis\b|sousse|sfax|monastir|ariana|nabeul|bizerte", re.I)
+
+
 def from_tunisia(kind: str, mode: str, location: str, text: str) -> bool:
     """Can she do it while living in Tunisia? Jobs/internships only: REMOTE and not closed to Tunisia. On-site and
     hybrid jobs are out, in Tunisia too (she wants foreign employers paying EUR/USD, not Tunisian payroll), unless they
@@ -301,6 +304,9 @@ def score_jobs(jobs: list[Job], cv_text: str, cfg: dict) -> list[Job]:
             continue
         if f.get("tunisia_eligible_only") and not from_tunisia(j.kind, j.work_mode, j.location, full):
             continue
+        if (not f.get("onsite_in_tunisia", True) and j.kind in ("job", "internship") and j.work_mode in ("onsite", "hybrid")
+                and _TN_PLACE.search(j.location or "")):
+            continue  # local payroll in TND: she wants foreign employers paying EUR / USD
         if j.kind in f.get("exclude_kinds", []):
             continue
         yrs = enrich.experience_years(full)
@@ -315,7 +321,7 @@ def score_jobs(jobs: list[Job], cv_text: str, cfg: dict) -> list[Job]:
         if j.kind not in ("fellowship", "event") and foreign_language_required(full, f.get("exclude_required_languages", [])):
             continue
         m = re.search(r"(?<![a-z])(?:work|based|relocat[a-z]*) (?:in|to) ([a-z]+)", j.title.lower())
-        if m and FOCUS_WORDS and m.group(1) not in FOCUS_WORDS:
+        if m and FOCUS_WORDS and "*" not in FOCUS_WORDS and m.group(1) not in FOCUS_WORDS:
             continue  # "... - Work In Sofia, Bulgaria": relocation to a place you didn't choose
         title, body = j.title.lower(), f"{j.description} {' '.join(map(str, j.tags))}".lower()
         j.ats, j.matched, j.missing = ats_score(cv_text, f"{j.title} \n{body}", vocab)

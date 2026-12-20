@@ -38,7 +38,8 @@ ICON = {"confirmation": "📨", "interview": "🗣", "assessment": "🧪", "reje
 PROMPT = """You sort a job seeker's emails. For each email decide if it is a reply about one of HER applications.
 Types: "confirmation" (application received), "interview" (invitation/scheduling), "assessment" (test, task,
 questionnaire), "rejection", "offer" (a job offer, OR being accepted / admitted / selected for a fellowship, programme,
-scholarship, internship or event), "info_request" (they need documents/answers or a confirmation from her),
+scholarship or internship she APPLIED to; a conference / summit / webinar ticket, QR code or event registration
+is "other", never an offer), "info_request" (they need documents/answers or a confirmation from her),
 "other" (newsletters, job alerts, marketing, unrelated, LinkedIn/Indeed/Himalayas recommendation emails).
 Rules: she is Dorra (Dora) Bouallegue. An email written BY HER (her own reply, e.g. "Re: ..." sent from her own address
 or signed by her) is "other". "company" is the

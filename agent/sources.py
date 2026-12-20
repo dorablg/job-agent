@@ -240,6 +240,9 @@ FOCUS_LOC = re.compile(r"london|united kingdom|\buk\b|england|italy|italia|milan
 def set_focus(places: list[str]) -> None:
     """Places you want on-site roles in (from config.yaml) + remote markers, for company boards and Workable."""
     global FOCUS_LOC
+    if any(str(p).strip() in ("*", "everywhere") for p in places):  # worldwide: keep every location
+        FOCUS_LOC = re.compile(r"")
+        return
     words = [re.escape(str(p).lower()) for p in places if p] + ["remote", "anywhere", "worldwide", "global", "emea", "europe",
                                                                   "tunisia", "tunisie", "tunis", "sousse", "sfax", "monastir", "ariana"]
     FOCUS_LOC = re.compile(r"(?<![a-z])(" + "|".join(sorted(set(words), key=len, reverse=True)) + r")(?![a-z])", re.I)
@@ -285,8 +288,8 @@ def workable(_terms, searches: list[dict] | None = None) -> list[Job]:
                         continue
                     remote = j.get("workplace") == "remote"
                     location = "Tunisia (remote)" if remote else ", ".join(x for x in (city, "Tunisia") if x)
-                elif not where:  # remote anywhere: keep, Tunisia eligibility is judged later
-                    if j.get("workplace") != "remote":
+                elif not where:  # anywhere: remote, or on-site when the search asks for every workplace
+                    if srch.get("workplace") == "remote" and j.get("workplace") != "remote":
                         continue
                     location = ", ".join(x for x in (city, country) if x) or "Remote"
                 else:
@@ -471,7 +474,11 @@ def rss_kind(title: str, body: str) -> str:
 
 
 ADZUNA_COUNTRY = {"gb": "United Kingdom", "it": "Italy", "de": "Germany", "nl": "Netherlands", "es": "Spain",
-                  "be": "Belgium", "ch": "Switzerland", "at": "Austria", "pl": "Poland", "fr": "France"}
+                  "be": "Belgium", "ch": "Switzerland", "at": "Austria", "pl": "Poland", "fr": "France",
+                  "us": "United States", "ca": "Canada", "au": "Australia", "nz": "New Zealand", "sg": "Singapore",
+                  "in": "India", "za": "South Africa", "br": "Brazil", "mx": "Mexico"}
+ADZUNA_CURRENCY = {"gb": "GBP", "ch": "CHF", "pl": "PLN", "us": "USD", "ca": "CAD", "au": "AUD", "nz": "NZD",
+                   "sg": "SGD", "in": "INR", "za": "ZAR", "br": "BRL", "mx": "MXN"}
 
 
 def adzuna(_terms, opts: dict | None = None) -> list[Job]:
@@ -512,7 +519,7 @@ def adzuna(_terms, opts: dict | None = None) -> list[Job]:
             sal = ""
             if j.get("salary_min"):
                 sal = f"{int(j['salary_min'])}" + (f"–{int(j['salary_max'])}" if j.get("salary_max") else "") + \
-                      (" GBP" if country == "gb" else " CHF" if country == "ch" else " PLN" if country == "pl" else " EUR")
+                      f" {ADZUNA_CURRENCY.get(country, 'EUR')}"
             contract = " ".join(x for x in (j.get("contract_time"), j.get("contract_type")) if x).replace("_", "-")
             out.append(Job(
                 id=jid, title=title, company=clean((j.get("company") or {}).get("display_name", "")),

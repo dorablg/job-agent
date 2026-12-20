@@ -14,16 +14,18 @@ from collections import Counter
 from . import describe, enrich, llm, profile
 
 TARGETS = """GOAL: international income in EUR or USD as fast as possible, from a job that also moves her toward AI
-and fintech (fraud analytics, AI operations, applied ML). Paid, junior/entry-friendly, remote.
+and fintech (fraud analytics, AI operations, applied ML). Paid, junior/entry-friendly. She searches THE WHOLE WORLD.
 
-SITUATION: she lives in Sousse, Tunisia and stays there, working REMOTELY for foreign employers. She needs flexible or
-normal hours. Pay: $300-500/month is an acceptable start (part-time), $600-900 good, $1,000-1,200 full-time target.
+SITUATION: she lives in Sousse, Tunisia. First choice: REMOTE work for foreign employers she can do from Tunisia.
+She will also move abroad for a good job or internship in any country, so on-site and hybrid roles abroad are welcome
+(best when they offer visa sponsorship or relocation help). Pay: $300-500/month is an acceptable start (part-time),
+$600-900 good, $1,000-1,200 full-time target.
 
 HARD RULES (reject if broken):
-- Remote work she can do while LIVING IN TUNISIA, for a FOREIGN / international employer or client.
 - Reject Tunisian employers, Tunisian payroll and TND salaries. A foreign company posting "Remote - Tunisia" is FINE.
-- Reject remote jobs limited to the US, UK, EU residents, or "must have the right to work in ...". Reject on-site and
-  hybrid jobs anywhere, and relocation.
+- Reject REMOTE jobs limited to residents of other countries (US-only, UK-only, EU residents only, "must already have
+  the right to work in ..."): she cannot take those from Tunisia. On-site or hybrid jobs abroad are NOT rejected for
+  their location.
 - Reject unpaid, commission-only, events / hackathons / meetups / webinars / volunteer or ambassador calls.
 - Reject senior / lead / manager / 3+ years required, and PhD-only roles.
 - Reject sales, cold calling, telesales, appointment setting, debt collection, generic data entry, generic virtual
@@ -74,8 +76,9 @@ For EACH posting below return:
 - "career": 0-100, long-term value for a career in AI / fintech (scripted support = low, fraud ops / AI ops = high).
 - "geo": "tunisia" (names Tunisia), "worldwide" (explicitly anywhere, no residence restriction), "region" (Africa,
   MENA, EMEA or another region that includes Tunisia), "relocation" (on-site or hybrid abroad AND the text offers visa
-  sponsorship or relocation help, so she could move there), "unverified" (remote but eligibility not stated), or
-  "rejected" (restricted to other countries, or on-site / hybrid with no visa sponsorship or relocation help).
+  sponsorship or relocation help, so she could move there), "abroad" (on-site or hybrid abroad, visa not mentioned),
+  "unverified" (remote but eligibility not stated), or "rejected" (remote but restricted to other countries, or the
+  text says no visa sponsorship / candidates must already have the right to work there).
 - "currency": "EUR", "USD", "other" (e.g. GBP), "TND" or "unverified".
 - "salary": the pay exactly as published (e.g. "$25/hr", "EUR 25,000/year"), or "" if not stated.
 - "schedule": "flexible", "standard" (normal office hours), "shifts" (rotating / weekend shifts), "night", or "unknown".
@@ -91,7 +94,7 @@ Return ONLY JSON: {{"results": [{{"id": "<id>", "keep": true, "chance": 70, "hir
 "currency": "USD", "salary": "", "schedule": "flexible", "employer": "foreign", "family": "fintech_ops", "why": "..."}}]}}"""
 
 LITE = ["gemini-3.5-flash-lite"]
-VERSION = 4   # raise when TARGETS change: every listing is screened again with the new rules
+VERSION = 5   # raise when TARGETS change: every listing is screened again with the new rules
 
 
 # sentences that decide whether she can get the job at all...
@@ -177,7 +180,7 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
     return out
 
 
-GEO_PTS = {"tunisia": 25, "worldwide": 25, "region": 22, "relocation": 20, "unverified": 10}
+GEO_PTS = {"tunisia": 25, "worldwide": 25, "region": 22, "relocation": 20, "unverified": 10, "abroad": 8}
 CURRENCY_PTS = {"EUR": 20, "USD": 20, "unverified": 10, "other": 6}
 SCHEDULE_PTS = {"flexible": 10, "standard": 8, "unknown": 6, "shifts": 3, "night": 0}
 

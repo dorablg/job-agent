@@ -22,7 +22,8 @@ profile: ""
 #                   (internships always say you're a student)
 # (lists written as *name reuse the word lists defined just below)
 # ---------------------------------------------------------------------------------------------
-focus_places: &focus [remote, anywhere, worldwide, global, emea, africa, mena, middle east, tunisia, tunisie]
+# "*" = the whole world: every country, on-site, hybrid and remote (20 Dec 2026: "don't limit yourself")
+focus_places: &focus ["*"]
 
 titles_ai: &ai [machine learning, ml, artificial intelligence, ai, deep learning, data scientist, data science, nlp, llm,
   generative ai, computer vision, ai engineer, ml engineer, mlops, applied scientist, research engineer, ai developer,
@@ -90,12 +91,12 @@ categories:
     exclude_title: [sales, marketing, recruiter, hr, legal, accounting, design, graphic]
     boost_any: [summer, "2027", python, pytorch, machine learning, llm, relocation, visa, housing, stipend, paid, usd, eur]
 
-  # Jobs abroad that offer visa sponsorship or relocation help (the posting must say so)
-  - name: "✈️ Jobs with relocation & visa"
+  # On-site and hybrid jobs anywhere in the world. Ones that offer a visa or relocation rank higher (boost_any).
+  - name: "✈️ Jobs abroad & relocation"
     kinds: [job]
     work_modes: [onsite, hybrid]
     student: false
-    bonus: 24
+    bonus: 12
     match_in: title
     tiers:
       Excellent: [*ai, *data]
@@ -360,6 +361,10 @@ workable_searches:
   - location: ""
     workplace: remote
     queries: *wq
+  # On-site and hybrid jobs in every country (20 Dec 2026: search the whole world)
+  - location: ""
+    queries: [junior data analyst, data scientist, machine learning engineer, ai engineer, fraud analyst, kyc analyst,
+      payments operations, technical support engineer, graduate, internship, junior python developer, qa analyst]
 
 # UK universities & research institutes (jobs.ac.uk). One search per line.
 jobs_ac_uk_queries: [research assistant machine learning, research assistant artificial intelligence,
@@ -526,7 +531,10 @@ filters:
   hide_not_open_to_tunisia: false  # on-site roles are judged by place; remote roles use tunisia_ok / remote_ok
   # Jobs & internships you can take while living in Tunisia: in Tunisia, remote and open to Tunisia, or abroad
   # only when the posting offers visa sponsorship / relocation
-  tunisia_eligible_only: true
+  # false = every country and every work mode (20 Dec 2026). Remote roles that say they are closed to Tunisia
+  # are still left out by each remote category's tunisia_ok; on-site roles abroad show whether a visa is offered.
+  tunisia_eligible_only: false
+  onsite_in_tunisia: false         # on-site jobs in Tunisia pay TND: left out (she wants EUR / USD)
   exclude_kinds: [event]          # no hackathons, conferences, meetups or GDG events
   # Languages you don't speak: postings that require them (or are written in them) are skipped
   exclude_required_languages: [Italian, German, Spanish, Dutch, Portuguese, Polish, Swedish, Danish, Norwegian,
@@ -563,7 +571,7 @@ screen_new_per_run: 200       # new matches the AI checks each run
 screen_backfill_per_run: 200  # older listings the AI checks each run
 notify_when_empty: false
 
-sources: [alignerr, curated, workable, company_boards, remjobs, workingnomads, arbeitnow, jooble, wp_search,
+sources: [alignerr, curated, workable, company_boards, remjobs, workingnomads, arbeitnow, jooble, adzuna, reed, wp_search,
   remotive, remoteok, jobicy, himalayas]
 
 # Hand-picked programs from web research (Nov 2026). Dates marked "~" come from secondary sources: check the link.
@@ -891,7 +899,7 @@ curated:
 adzuna:
   per_run: 28
   max_days_old: 21
-  countries: [gb, fr, de, nl, it, es, be, ch, at, pl]
+  countries: [gb, us, ca, de, fr, nl, au, sg, ch, be, es, it, at, pl, nz, za, in, br, mx]
   # Only remote jobs or jobs that sponsor visas are useful from Tunisia: the searches ask for them directly
   queries: [remote machine learning, remote data analyst, remote data scientist, remote ai engineer, remote python developer,
     remote ai trainer, remote data annotation, remote technical support, remote customer support french,
@@ -902,7 +910,9 @@ adzuna:
     ai research intern, summer internship machine learning, relocation machine learning engineer, relocation data scientist,
     visa sponsorship machine learning engineer, visa sponsorship fraud analyst, visa sponsorship data analyst, visa sponsorship machine learning,
     visa sponsorship data scientist, visa sponsorship graduate, visa sponsorship software engineer,
-    visa sponsorship technical support, relocation junior data, télétravail data, télétravail support client]
+    visa sponsorship technical support, relocation junior data, télétravail data, télétravail support client,
+    junior data analyst, graduate data scientist, junior machine learning engineer, fraud analyst, kyc analyst,
+    payments operations analyst, technical support engineer, graduate software engineer, ai engineer graduate]
 
 # Alignerr (Labelbox): paid remote AI-training contracts, weekly pay. Only roles not tied to another city/country.
 # RemJobs: remote roles from employers' own career pages that people in Tunisia can apply to
@@ -925,8 +935,10 @@ keejob:
 # Jooble (free key, env JOOBLE_API_KEY) and Reed UK (free key, env REED_API_KEY): rotated so each run stays small
 jooble:
   per_run: 24
-  locations: [Tunis, Sousse, London, Manchester, Milan, Rome, Paris, Berlin, Amsterdam, Dublin, Madrid, Barcelona, Lisbon, Dubai,
-    Abu Dhabi, Doha, Riyadh, Remote]
+  locations: [Remote, Tunis, London, Paris, Berlin, Amsterdam, Dublin, Madrid, Lisbon, Milan, Brussels, Zurich, Stockholm,
+    Warsaw, Prague, Vienna, Luxembourg, Dubai, Abu Dhabi, Doha, Riyadh, Istanbul, Casablanca, Cairo, Nairobi, Cape Town,
+    Lagos, New York, San Francisco, Toronto, Montreal, Vancouver, Singapore, Hong Kong, Tokyo, Seoul, Kuala Lumpur,
+    Bangalore, Sydney, Melbourne, Auckland, Sao Paulo, Mexico City]
   queries: [junior data analyst, machine learning intern, data science intern, ai engineer junior, graduate data analyst,
     junior python developer, fraud analyst, kyc analyst, payments operations, technical support engineer,
     chargeback analyst, transaction monitoring analyst, summer internship machine learning, ai research intern,

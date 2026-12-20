@@ -76,7 +76,7 @@ def test_prune_removes_sales_unpaid_and_unreachable_but_not_curated_programmes(c
         "x-hack": {"title": "AI hackathon", "kind": "event", "description": "Online."},
     }
     main.prune(listings, cfg, "2026-11-18")
-    assert sorted(listings) == ["x-tech", "x-uc3m"]
+    assert sorted(listings) == ["x-london", "x-tech", "x-uc3m"]   # on-site abroad stays: she searches the whole world
 
 
 @pytest.mark.parametrize("kind,mode,loc,text,ok", [

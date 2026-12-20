@@ -453,6 +453,26 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .side .row{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .side .row:first-of-type{border-top:0}
 #filters{display:none}body.morefilters #filters{display:flex}
+.quick{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 10px}
+.quick .seg2{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.quick .seg2 button{border:0;background:transparent;font:inherit;font-family:var(--f-display);font-size:14px;color:var(--muted);
+  padding:7px 13px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.quick .seg2 button .n{opacity:.6;margin-left:5px;font-size:12.5px}
+.quick .seg2 button.on{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(34,22,47,.12)}
+.quick .qlabel{font-size:13.5px;color:var(--muted)}
+.quick .tgl{display:inline-flex;align-items:center;gap:7px;font-size:14px;cursor:pointer;user-select:none}
+.quick .tgl input{accent-color:var(--accent);width:16px;height:16px;margin:0}
+.quick .more{margin-left:auto;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:7px 12px;
+  font:inherit;font-family:var(--f-display);font-size:14px;color:var(--ink);cursor:pointer}
+.quick .more.on{border-color:var(--accent);color:var(--accent)}
+.activef{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 14px;font-size:14px;color:var(--muted)}
+.activef b{color:var(--ink);font-family:var(--f-display);font-weight:600}
+.activef .chip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--accent-bg);color:var(--accent);
+  border-radius:999px;padding:4px 6px 4px 11px;font:inherit;font-size:13px;cursor:pointer}
+.activef .chip i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 16%,transparent);font-size:11px}
+.activef .clear{border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer;padding:2px}
+@media (max-width:640px){.results-head input[type=search]{flex-basis:100%}.quick .more{margin-left:0}.quick .seg2{width:100%}.quick .seg2 button{flex:1;padding:7px 8px}}
 .ins{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
 .ins h3{margin:0 0 4px;font-size:16px}.ins .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
 .ins-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
@@ -554,16 +574,17 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
         </header>
       <div class="layout">
         <div>
-          <div class="fbar" id="filters"></div>
-          <div class="cats" id="cats"></div>
           <div class="results-head">
-            <input type="search" id="q" placeholder="Search title, company, skill, country…">
-            <select id="sort">
-              <option value="fit">Top priority for me</option><option value="score">Best match score</option><option value="found">Newest</option>
-              <option value="ats">Highest ATS</option><option value="deadline">Deadline soonest</option>
+            <input type="search" id="q" placeholder="Search a role, company, skill or country">
+            <select id="sort" aria-label="Sort by">
+              <option value="fit">Best for me first</option><option value="found">Newest first</option>
+              <option value="deadline">Closing soonest</option><option value="score">Highest match score</option>
             </select>
-            <button class="btn small" id="moreF" type="button">Filters</button>
           </div>
+          <div class="cats" id="cats"></div>
+          <div class="quick" id="quick"></div>
+          <div class="fbar" id="filters"></div>
+          <div class="activef" id="activeF"></div>
 
           <div class="cards" id="cards"></div>
         </div>
@@ -641,7 +662,7 @@ const MODELS = ["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-flash-latest"
 const FLAGS = {"United States":"🇺🇸","United Kingdom":"🇬🇧","Germany":"🇩🇪","France":"🇫🇷","Tunisia":"🇹🇳","Canada":"🇨🇦","Netherlands":"🇳🇱","Spain":"🇪🇸","Italy":"🇮🇹","Portugal":"🇵🇹","Belgium":"🇧🇪","Switzerland":"🇨🇭","Austria":"🇦🇹","Ireland":"🇮🇪","Poland":"🇵🇱","Sweden":"🇸🇪","Denmark":"🇩🇰","Norway":"🇳🇴","Finland":"🇫🇮","Czechia":"🇨🇿","Romania":"🇷🇴","Greece":"🇬🇷","Hungary":"🇭🇺","Estonia":"🇪🇪","Luxembourg":"🇱🇺","Morocco":"🇲🇦","Egypt":"🇪🇬","Algeria":"🇩🇿","Nigeria":"🇳🇬","Kenya":"🇰🇪","South Africa":"🇿🇦","Ghana":"🇬🇭","Rwanda":"🇷🇼","UAE":"🇦🇪","Saudi Arabia":"🇸🇦","Qatar":"🇶🇦","Turkey":"🇹🇷","India":"🇮🇳","Japan":"🇯🇵","South Korea":"🇰🇷","China":"🇨🇳","Singapore":"🇸🇬","Australia":"🇦🇺","Brazil":"🇧🇷","Mexico":"🇲🇽","Argentina":"🇦🇷","Philippines":"🇵🇭","Taiwan":"🇹🇼","Israel":"🇮🇱","Malaysia":"🇲🇾","Worldwide":"🌍","Europe":"🇪🇺","Africa":"🌍","MENA":"🌍","Asia":"🌏","Americas":"🌎"};
 // Windows can't draw flag emojis: use a pin there
 if(/Win/i.test(navigator.platform || navigator.userAgent)) for(const k in FLAGS) if(/^[\u{1F1E6}-\u{1F1FF}]/u.test(FLAGS[k])) FLAGS[k] = "📍";
-const DEFAULT_F = {checked:true,focus:[],tn:"open",fits:[],cats:[],places:[],modes:[],emp:[],paidOnly:false,exp:"any",degree:"any",langs:["English","French","Arabic"],langStrict:false,deadline:"open",posted:"any",minScore:0,minAts:0,status:"review",types:[],verdict:"hide"};
+const DEFAULT_F = {where:"any",checked:false,focus:[],tn:"open",fits:[],cats:[],places:[],modes:[],emp:[],paidOnly:false,exp:"any",degree:"any",langs:["English","French","Arabic"],langStrict:false,deadline:"open",posted:"any",minScore:0,minAts:0,status:"review",types:[],verdict:"hide"};
 
 let D = null, track = {}, F = {...DEFAULT_F}, lastSeen = "", view = "today", openId = null, dtab = "overview";
 const $ = s => document.querySelector(s);
@@ -838,7 +859,7 @@ function init(){
   loadInstant();
   addGhosts();
   F = Object.assign({...DEFAULT_F}, store("filters") || {});
-  if(store("filtersV") !== 7){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 7); }
+  if(store("filtersV") !== 8){ F = {...DEFAULT_F}; store("filters", F); store("filtersV", 8); }   // 20 Dec 2026: new filter bar
   muted = store("muted") || [];
   const cache = store("aiCache2") || {};
   L().forEach(r => { if(!r.ai && cache[r.id]) r.ai = cache[r.id]; });
@@ -856,8 +877,6 @@ function init(){
   pv = store("pv") || "overview";
   dbF = Object.assign(dbF, store("dbF") || {});
   $("#csvBtn").onclick = exportCsv;
-  if(store("moreFilters")) document.body.classList.add("morefilters");
-  $("#moreF").onclick = () => store("moreFilters", document.body.classList.toggle("morefilters"));
   renderProfile(); renderAll();
   dbLoad();
   const hash = decodeURIComponent(location.hash.slice(1)); if(hash === "search") go("search"); else if(hash && L().some(r => r.id === hash)) openDrawer(hash);
@@ -989,7 +1008,7 @@ function todayThree(sure){
 }
 
 /* ---------- Today: a short list of jobs she can really be hired for, best first ---------- */
-const SHELVES = [["all","All"],["ai","AI & ML"],["other","Other jobs"],["intern","Internships"],["reloc","Relocation"],["programs","Programs"]];
+const SHELVES = [["all","All"],["ai","AI & ML"],["other","Other jobs"],["intern","Internships"],["reloc","Visa & relocation"],["programs","Programs"]];
 const SHELF_NAME = Object.fromEntries(SHELVES);
 const shelfOf = r => r.group || (typeOf(r) !== "job" ? "programs" : r.kind === "internship" ? "intern" : "other");
 let TG = store("todayShelf") || "all", WT = store("todayWork") || "all";
@@ -1271,6 +1290,7 @@ function match(r, skip){
   if(skip !== "status-any" && F.status === "review" && !["new","saved"].includes(s)) return false;
   if(F.status === "active" && (s === "rejected" || s === "skip")) return false;
   if(!["review","active","all"].includes(F.status) && s !== F.status) return false;
+  if(skip !== "where" && F.where !== "any" && whereOf(r) !== F.where) return false;
   if(skip !== "focus" && F.focus.length && !F.focus.includes(r.focus || "Other")) return false;
   if(skip !== "places" && F.places.length && !places(r).some(p => F.places.includes(p))) return false;
   if(skip !== "modes" && F.modes.length && !F.modes.includes(r.mode)) return false;
@@ -1295,7 +1315,63 @@ function counts(key, fn){ const m = {}; L().filter(r => match(r, key)).forEach(r
 function ckList(key, values, labelFn){
   return values.map(([v,n]) => `<label class="ck"><input type="checkbox" data-f="${key}" value="${esc(v)}" ${F[key].includes(v)?"checked":""}> ${labelFn?labelFn(v):esc(v)}<span class="n">${n}</span></label>`).join("") || `<div class="muted" style="font-size:13px">—</div>`;
 }
+// Where she would work: from home (remote), in Tunisia, or abroad (on-site / hybrid in another country)
+const whereOf = r => r.mode === "remote" || /^Remote/.test(r.focus || "") ? "remote" : r.focus === "Tunisia" ? "tunisia" : "abroad";
+const WHERE = [["any","Anywhere"],["remote","Remote"],["abroad","Abroad"],["tunisia","In Tunisia"]];
+const REGION = {"Tunisia":"Tunisia","London / UK":"United Kingdom","Italy":"Italy","Europe":"Rest of Europe","Gulf":"Gulf",
+  "North America":"North America","Asia & Pacific":"Asia & Pacific","Africa":"Africa","Latin America":"Latin America",
+  "Middle East":"Middle East","Remote (Tunisia)":"Remote, open to Tunisia","Remote":"Remote, eligibility not stated","Other":"Other places"};
+function renderQuick(){
+  const wc = counts("where", whereOf), all = Object.values(wc).reduce((a, b) => a + b, 0);
+  const more = document.body.classList.contains("morefilters");
+  const nMore = activeFilters().filter(f => f.adv).length;
+  $("#quick").innerHTML = `<span class="seg2" role="group" aria-label="Where">${WHERE.filter(([k]) => k === "any" || wc[k] || F.where === k)
+      .map(([k, t]) => `<button class="${F.where === k ? "on" : ""}" data-w="${k}">${t}<span class="n">${k === "any" ? all : wc[k] || 0}</span></button>`).join("")}</span>
+    <label class="tgl"><input type="checkbox" data-q="paidOnly" ${F.paidOnly ? "checked" : ""}> Paid only</label>
+    <label class="tgl" title="Only show listings the AI has read and checked against your profile"><input type="checkbox" data-q="checked" ${F.checked ? "checked" : ""}> Checked by AI</label>
+    <button class="more ${more || nMore ? "on" : ""}" id="moreF" type="button" aria-expanded="${more}">${more ? "Fewer filters" : "More filters"}${nMore ? ` (${nMore})` : ""}</button>`;
+  $("#quick").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { F.where = b.dataset.w; saveF(); });
+  $("#quick").querySelectorAll("[data-q]").forEach(i => i.onchange = () => { F[i.dataset.q] = i.checked; saveF(); });
+  $("#moreF").onclick = () => { store("moreFilters", document.body.classList.toggle("morefilters")); renderQuick(); };
+}
+// every filter that differs from the default, in words, with a way to remove it
+function activeFilters(){
+  const out = [], d = DEFAULT_F, q = $("#q").value.trim();
+  const add = (t, fn, adv = true) => out.push({t, fn, adv});
+  if(q) add(`Search: "${q}"`, () => { $("#q").value = ""; }, false);
+  if(F.group && F.group !== "all") add(SHELF_NAME[F.group], () => { F.group = "all"; }, false);
+  if(F.where !== "any") add((WHERE.find(w => w[0] === F.where) || [])[1], () => { F.where = "any"; }, false);
+  if(F.paidOnly) add("Paid only", () => { F.paidOnly = false; }, false);
+  if(F.checked) add("Checked by AI", () => { F.checked = false; }, false);
+  F.focus.forEach(v => add(REGION[v] || v, () => { F.focus = F.focus.filter(x => x !== v); }));
+  F.places.forEach(v => add(v, () => { F.places = F.places.filter(x => x !== v); }));
+  F.types.forEach(v => add((D.types || {})[v] || v, () => { F.types = F.types.filter(x => x !== v); }));
+  F.fits.forEach(v => add(v === "—" ? "Programs" : `${v} fit`, () => { F.fits = F.fits.filter(x => x !== v); }));
+  F.modes.forEach(v => add(v, () => { F.modes = F.modes.filter(x => x !== v); }));
+  F.emp.forEach(v => add(v, () => { F.emp = F.emp.filter(x => x !== v); }));
+  if(F.status !== d.status) add({active: "Including applied", all: "Everything, even skipped"}[F.status] || STATUSES[F.status], () => { F.status = d.status; });
+  if(F.verdict !== d.verdict) add(F.verdict === "verified" ? "Verified only" : "Showing rejected", () => { F.verdict = d.verdict; });
+  if(F.tn !== d.tn) add(F.tn === "yes" ? "Confirmed open to Tunisia" : "Showing remote jobs closed to Tunisia", () => { F.tn = d.tn; });
+  if(F.exp !== d.exp) add(`At most ${F.exp} years' experience`, () => { F.exp = d.exp; });
+  if(F.degree !== d.degree) add(F.degree === "none" ? "No degree asked" : "No Master's or PhD", () => { F.degree = d.degree; });
+  if(F.langStrict) add("Only my languages", () => { F.langStrict = false; });
+  if(F.deadline !== d.deadline) add({any: "Showing closed ones", soon: "Closes within 14 days", has: "Has a deadline"}[F.deadline], () => { F.deadline = d.deadline; });
+  if(F.posted !== d.posted) add(`Posted in the last ${F.posted} days`, () => { F.posted = d.posted; });
+  if(F.minScore) add(`Match ${F.minScore}+`, () => { F.minScore = 0; });
+  if(F.minAts) add(`ATS ${F.minAts}%+`, () => { F.minAts = 0; });
+  return out;
+}
+function renderActive(n){
+  const act = activeFilters(), total = L().filter(r => !r.ghost).length;
+  $("#activeF").innerHTML = `<span>Showing <b>${n}</b> of ${total}</span>${act.length ? ` · ${act.map((f, i) =>
+      `<button class="chip" data-a="${i}" title="Remove this filter">${esc(f.t)}<i aria-hidden="true">✕</i></button>`).join("")}
+      <button class="clear" id="clearF">Clear all</button>` : ""}`;
+  $("#activeF").querySelectorAll("[data-a]").forEach(b => b.onclick = () => { act[+b.dataset.a].fn(); saveF(); });
+  const c = $("#clearF"); if(c) c.onclick = () => { F = {...DEFAULT_F}; $("#q").value = ""; saveF(); };
+}
+function saveF(){ store("filters", F); renderFilters(); renderCats(); renderCards(); }
 function renderFilters(){
+  renderQuick();
   const pc = Object.entries(counts("places", places)).sort((a,b) => b[1]-a[1]);
   const mc = Object.entries(counts("modes", r => r.mode)).sort((a,b) => b[1]-a[1]);
   const ec = Object.entries(counts("emp", r => r.employment || "unspecified")).sort((a,b) => b[1]-a[1]);
@@ -1308,17 +1384,17 @@ function renderFilters(){
     <div class="fpanel"><div class="fpanel-head"><b>${title}</b><button class="btn small ghost" data-close>✕</button></div>${inner}</div></details>`;
   const STATUS_LABEL = {review: "To review", active: "Active", all: "Everything"};
   $("#filters").innerHTML = `
-  ${grp("status", `📋 ${STATUS_LABEL[F.status] || STATUSES[F.status] || "Status"}`, F.status !== DEFAULT_F.status, `<select data-s="status">
+  ${grp("status", `${STATUS_LABEL[F.status] || STATUSES[F.status] || "Status"}`, F.status !== DEFAULT_F.status, `<select data-s="status">
     ${[["review","To review (new + saved)"],["active","All active (incl. applied)"],["all","Everything"],...Object.entries(STATUSES)].map(([v,t]) => `<option value="${v}" ${F.status===v?"selected":""}>${t}</option>`).join("")}</select>`)}
-  ${grp("types", "🧭 Type", F.types.length + (F.verdict !== DEFAULT_F.verdict ? 1 : 0), ckList("types", Object.entries(counts("types", typeOf)).sort((a,b) => b[1]-a[1]), v => esc((D.types||{})[v] || v)) +
+  ${grp("types", "Type", F.types.length + (F.verdict !== DEFAULT_F.verdict ? 1 : 0), ckList("types", Object.entries(counts("types", typeOf)).sort((a,b) => b[1]-a[1]), v => esc((D.types||{})[v] || v)) +
     `<label class="muted" style="font-size:12.5px;display:block;margin-top:10px">Verification</label><select data-s="verdict">${[["hide","Hide rejected (default)"],["verified","Verified only"],["all","Show everything, even rejected"]].map(([v,t]) => `<option value="${v}" ${F.verdict===v?"selected":""}>${t}</option>`).join("")}</select>`)}
-  ${grp("focus", "📍 Where", F.focus.length, ckList("focus", Object.entries(counts("focus", r => r.focus || "Other")).sort((a,b) => b[1]-a[1]), v => ({"Tunisia":"🇹🇳 Tunisia (on-site / hybrid)","London / UK":"🇬🇧 London / UK","Italy":"🇮🇹 Italy","Europe":"🇪🇺 Rest of Europe","Gulf":"🕌 Gulf / Middle East","Remote (Tunisia)":"🏠 Remote, open to Tunisia","Remote":"🏠 Remote (❔ check eligibility)","Other":"🌐 Other"})[v] || esc(v)) +
+  ${grp("focus", "Region", F.focus.length, ckList("focus", Object.entries(counts("focus", r => r.focus || "Other")).sort((a,b) => b[1]-a[1]), v => esc(REGION[v] || v)) +
     `<label class="muted" style="font-size:12.5px;display:block;margin-top:10px">Remote jobs: open to Tunisia</label><select data-s="tn">${[["open","Open or not stated (hide closed)"],["yes","Confirmed open to Tunisia only"],["any","Show everything"]].map(([v,t]) => `<option value="${v}" ${F.tn===v?"selected":""}>${t}</option>`).join("")}</select>`)}
-  ${grp("fits", "🎯 Fit", F.fits.length, ckList("fits", Object.entries(counts("fits", r => r.fit || "—")).sort((a,b) => (FITRANK[b[0]]||0)-(FITRANK[a[0]]||0)), v => v==="—" ? "Programs, events & scholarships" : `${v==="Excellent"?"🟢":v==="Very good"?"🔵":"🟡"} ${esc(v)}`))}
-  ${grp("modes", "🏠 Work mode", F.modes.length, ckList("modes", mc))}
-  ${grp("emp", "⏱ Contract", F.emp.length, ckList("emp", ec))}
-  ${grp("places", "🌍 Country", F.places.length, `<div class="scroll">${ckList("places", pc, v => `${FLAGS[v]||"📍"} ${esc(v)}`)}</div>`)}
-  ${grp("req", "🎓 Requirements", (F.exp !== "any") + (F.degree !== "any") + (F.langStrict ? 1 : 0), `
+  ${grp("fits", "Fit", F.fits.length, ckList("fits", Object.entries(counts("fits", r => r.fit || "—")).sort((a,b) => (FITRANK[b[0]]||0)-(FITRANK[a[0]]||0)), v => v==="—" ? "Programs, events & scholarships" : `${v==="Excellent"?"🟢":v==="Very good"?"🔵":"🟡"} ${esc(v)}`))}
+  ${grp("modes", "Work mode", F.modes.length, ckList("modes", mc))}
+  ${grp("emp", "Contract", F.emp.length, ckList("emp", ec))}
+  ${grp("places", "Country", F.places.length, `<div class="scroll">${ckList("places", pc, v => `${FLAGS[v]||"📍"} ${esc(v)}`)}</div>`)}
+  ${grp("req", "Requirements", (F.exp !== "any") + (F.degree !== "any") + (F.langStrict ? 1 : 0), `
     <label class="muted" style="font-size:12.5px">Experience required, at most</label>
     <select data-s="exp">${[["any","Any"],["0","None / entry level"],["1","1 year"],["2","2 years"],["3","3 years"],["5","5 years"]].map(([v,t]) => `<option value="${v}" ${F.exp===v?"selected":""}>${t}</option>`).join("")}</select>
     <label class="muted" style="font-size:12.5px;display:block;margin-top:8px">Degree</label>
@@ -1326,21 +1402,18 @@ function renderFilters(){
     <label class="muted" style="font-size:12.5px;display:block;margin-top:8px">Languages I speak</label>
     ${allLangs.map(l => `<label class="ck"><input type="checkbox" data-f="langs" value="${esc(l)}" ${F.langs.includes(l)?"checked":""}> ${esc(l)}</label>`).join("")}
     <label class="toggle" style="margin-top:4px">Hide jobs needing other languages<input type="checkbox" data-b="langStrict" ${F.langStrict?"checked":""}></label>`)}
-  ${grp("dates", "⏰ Dates", (F.deadline !== DEFAULT_F.deadline) + (F.posted !== "any"), `
+  ${grp("dates", "Dates", (F.deadline !== DEFAULT_F.deadline) + (F.posted !== "any"), `
     <select data-s="deadline">${[["any","Any deadline"],["open","Deadline not passed"],["soon","Closes within 14 days"],["has","Has a deadline"]].map(([v,t]) => `<option value="${v}" ${F.deadline===v?"selected":""}>${t}</option>`).join("")}</select>
     <select data-s="posted" style="margin-top:8px">${[["any","Posted any time"],["3","Last 3 days"],["7","Last 7 days"],["14","Last 14 days"]].map(([v,t]) => `<option value="${v}" ${F.posted===v?"selected":""}>${t}</option>`).join("")}</select>`)}
-  ${grp("scores", "📊 Scores", (F.minScore > 0) + (F.minAts > 0), `
+  ${grp("scores", "Scores", (F.minScore > 0) + (F.minAts > 0), `
     <label style="font-size:13px">Min match <span class="rangeval">${F.minScore}</span></label><input type="range" min="0" max="90" step="5" data-r="minScore" value="${F.minScore}">
     <label style="font-size:13px">Min ATS <span class="rangeval">${F.minAts}%</span></label><input type="range" min="0" max="90" step="5" data-r="minAts" value="${F.minAts}">`)}
-  <label class="fpill ${F.paidOnly ? "on" : ""}"><input type="checkbox" data-b="paidOnly" ${F.paidOnly?"checked":""}> 💰 Paid only</label>
-  <label class="fpill ${F.checked ? "on" : ""}"><input type="checkbox" data-b="checked" ${F.checked?"checked":""}> 🤖 AI-checked</label>
-  <button class="btn small ghost" id="resetF">Reset</button>`;
-  const save = () => { store("filters", F); renderFilters(); renderCats(); renderCards(); };
+`;
+  const save = saveF;
   $("#filters").querySelectorAll("[data-f]").forEach(i => i.onchange = () => { const k = i.dataset.f; F[k] = i.checked ? [...new Set([...F[k], i.value])] : F[k].filter(x => x !== i.value); save(); });
   $("#filters").querySelectorAll("[data-s]").forEach(i => i.onchange = () => { F[i.dataset.s] = i.value; save(); });
   $("#filters").querySelectorAll("[data-b]").forEach(i => i.onchange = () => { F[i.dataset.b] = i.checked; save(); });
   $("#filters").querySelectorAll("[data-r]").forEach(i => { i.oninput = () => { i.previousElementSibling.querySelector(".rangeval").textContent = i.value + (i.dataset.r==="minAts"?"%":""); }; i.onchange = () => { F[i.dataset.r] = +i.value; save(); }; });
-  $("#resetF").onclick = () => { F = {...DEFAULT_F}; $("#q").value = ""; save(); };
   // one dropdown open at a time; ✕, Escape or a click elsewhere closes it
   $("#filters").querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => {
     if(d.open) $("#filters").querySelectorAll("details[open]").forEach(o => { if(o !== d) o.open = false; }); }));
@@ -1362,7 +1435,7 @@ function renderCats(){
   const g = F.group || "all", cc = counts("group", shelfOf);
   const total = Object.values(cc).reduce((a, b) => a + b, 0);
   $("#cats").innerHTML = `<div class="tg">${SHELVES.map(([k, t]) => `<button class="${g === k ? "on" : ""}" data-g="${k}">${t}<span class="n">${k === "all" ? total : cc[k] || 0}</span></button>`).join("")}</div>`;
-  $("#cats").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.group = b.dataset.g; F.cats = []; store("filters", F); renderFilters(); renderCats(); renderCards(); });
+  $("#cats").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { F.group = b.dataset.g; F.cats = []; saveF(); });
 }
 
 /* ---------- cards ---------- */
@@ -1418,7 +1491,8 @@ function renderCards(){
     sort === "found" ? b.found.localeCompare(a.found) : sort === "ats" ? b.ats - a.ats :
     sort === "deadline" ? ((days(a.deadline) ?? 999) < 0 ? 999 : (days(a.deadline) ?? 999)) - ((days(b.deadline) ?? 999) < 0 ? 999 : (days(b.deadline) ?? 999)) : b.score - a.score);
 
-  $("#discoverSub").textContent = `${rows.length} of ${L().length} opportunities · matched to your profile and checked by AI`;
+  $("#discoverSub").textContent = "Jobs, internships and programmes from every country, ranked for you.";
+  renderActive(rows.length);
   $("#cards").innerHTML = rows.length ? rows.map(r => {
     const s = st(r.id), cv = catVar(r.category);
     return `<article class="card ${s==="skip"||s==="rejected"?"dim":""}" data-id="${esc(r.id)}" style="--cc:var(--c-${cv})">
@@ -1434,7 +1508,7 @@ function renderCards(){
         <span class="pill ${s}">${SICON[s]} ${STATUSES[s]}</span>
         <span><button class="star ${s==="saved"?"on":""}" data-star title="Save">⭐</button><button class="star" data-na title="Not applicable" style="opacity:.55">🚫</button></span>
       </div></article>`;
-  }).join("") : `<div class="empty">No opportunities match these filters.<br><button class="btn small" style="margin-top:10px" data-reset-filters>Reset filters</button></div>`;
+  }).join("") : `<div class="empty">Nothing matches these filters.<br><button class="btn small" style="margin-top:10px" data-reset-filters>Clear all filters</button></div>`;
   const rf = $("#cards").querySelector("[data-reset-filters]"); if(rf) rf.onclick = () => { F = {...DEFAULT_F}; store("filters", F); renderAll(); };
   $("#cards").querySelectorAll(".card").forEach(c => c.onclick = e => {
     const id = c.dataset.id;
@@ -2159,6 +2233,36 @@ function mailRow(m){
 const TK_RANK = {applied:1, assessment:2, interview:3, offer:4, rejected:4};
 const TK_FROM = {confirmation:"applied", info_request:"applied", assessment:"assessment", interview:"interview", offer:"offer", rejection:"rejected"};
 const TK_LABEL = {applied:"Waiting for reply", assessment:"Test / assessment", interview:"Interview", offer:"Offer / accepted", rejected:"Rejected"};
+const EVENT_RX = /\b(summit|conference|conf[ée]rence|webinar|meetup|hackathon|forum|expo|salon|qr ?code|billet|ticket|badge d'entr[ée]e|your entry|inscription)\b/i;
+const JOB_RX = /\b(intern(ship)?|fellow(ship)?|scholarship|master|analyst|engineer|developer|scientist|specialist|assistant|trainer|support|researcher|evaluator)\b/i;
+// Two email threads about the same application ("Wave Research" and "Wave Research Fellowship", same programme): one entry
+function mergeSameApplication(apps){
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const words = s => new Set(norm(s).split(" ").filter(w => w.length > 3 && !/^\d+$/.test(w)));
+  const sameOrg = (x, y) => { const a = norm(x.company), b = norm(y.company); return a && b && (a === b || a.startsWith(b + " ") || b.startsWith(a + " ")); };
+  const sameRole = (x, y) => {
+    if(!x.role || !y.role) return true;
+    const a = words(x.role), b = words(y.role), small = a.size <= b.size ? a : b, big = small === a ? b : a;
+    return small.size > 0 && [...small].filter(w => big.has(w)).length / small.size >= 0.5;
+  };
+  const list = Object.entries(apps);
+  for(let i = 0; i < list.length; i++){
+    const [ki, x] = list[i]; if(!apps[ki]) continue;
+    for(let j = i + 1; j < list.length; j++){
+      const [kj, y] = list[j]; if(!apps[kj]) continue;
+      if((x.listing && y.listing && x.listing !== y.listing) || !sameOrg(x, y) || !sameRole(x, y)) continue;
+      x.events = [...x.events, ...y.events].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      x.actions = [...x.actions, ...y.actions.filter(m => !x.actions.some(n => n.action === m.action))];
+      if(norm(y.company).length < norm(x.company).length) x.company = y.company;
+      if((y.role || "").length > (x.role || "").length && y.status === "offer") x.role = y.role;
+      if(!x.role) x.role = y.role;
+      x.listing = x.listing || y.listing;
+      if(y.status === "offer" || (x.status !== "offer" && TK_RANK[y.status] > TK_RANK[x.status])) x.status = y.status;
+      x.first = [x.first, y.first].filter(Boolean).sort()[0]; x.last = [x.last, y.last].filter(Boolean).sort().pop();
+      delete apps[kj];
+    }
+  }
+}
 function trackerApps(){
   const apps = {};
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -2178,6 +2282,12 @@ function trackerApps(){
       for(const t of tasks) if(t.what && !a.actions.some(x => x.action === t.what))
         a.actions.push({...m, action: t.what, due: t.due || "", repeat: t.repeat || ""});
     }
+  }
+  mergeSameApplication(apps);
+  // a conference ticket or event registration is not an application, and its "welcome" email is not an offer
+  for(const [k, a] of Object.entries(apps)){
+    const words = `${a.company} ${a.role} ${a.events.map(e => `${e.subject || ""} ${e.summary || ""}`).join(" ")}`;
+    if(!a.events.some(e => ["interview","assessment"].includes(e.type)) && EVENT_RX.test(words) && !JOB_RX.test(a.role || "")) delete apps[k];
   }
   // applications marked on this board with no email yet
   for(const r of L()){

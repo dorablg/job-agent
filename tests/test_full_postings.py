@@ -164,7 +164,7 @@ def test_agents_hold_forms_with_sensitive_answers():
     assert "fill.confirm.length" in (ROOT / "extension" / "background.js").read_text(encoding="utf-8")
 
 
-def test_relocation_jobs_and_internships_abroad_need_the_postings_own_offer(cfg):
+def test_jobs_abroad_are_kept_worldwide_but_not_on_site_in_tunisia(cfg):
     from agent import enrich, match
     from tests.conftest import make_job
     offer = " We offer visa sponsorship and a relocation package for the right candidate."
@@ -175,7 +175,8 @@ def test_relocation_jobs_and_internships_abroad_need_the_postings_own_offer(cfg)
                      description=body + offer),
             make_job(id="t", title="Machine Learning Engineer", location="Tunis, Tunisia", work_mode="onsite", description=body + offer)]
     got = {j.id: j.category for j in match.score_jobs(jobs, "Python machine learning data", cfg)}
-    assert got == {"r": "✈️ Jobs with relocation & visa", "i": "🎓 Internships in AI, data & software"}
+    assert got == {"r": "✈️ Jobs abroad & relocation", "n": "✈️ Jobs abroad & relocation",
+                   "i": "🎓 Internships in AI, data & software"}
     assert enrich.relocation("job", "onsite", "London", "We cannot offer visa sponsorship. Relocation package.") == ""
     rec = opportunity.apply(enrich.apply({"id": "r", "title": "ML Engineer", "kind": "job", "mode": "onsite", "location": "Berlin",
                                           "source": "Lever", "description": body + offer, "url": "https://x.test"}))

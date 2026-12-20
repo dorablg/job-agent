@@ -72,6 +72,8 @@
   const PRIVACY_OK = /(read|reviewed|acknowledge|accept|agree to)[^.]{0,60}(privacy|data protection|candidate) (notice|policy|statement)|process(ing)? (of )?my (personal )?data[^.]{0,40}(application|recruit)|gdpr/i;
   const NEVER_TICK = /marketing|newsletter|promotional|future (job|opportunit|role)|talent (pool|community)|certify|true and (accurate|complete)|sms|text message/i;
   const agentMayTick = (label, consentOk) => consentOk && PRIVACY_OK.test(label) && !NEVER_TICK.test(label);
+  // answers that can end an application if they are wrong: filled for you, but never sent before you checked them
+  const MUST_CHECK = /work (permit|authori[sz]ation|visa)|(authori[sz]ed|eligible|eligibility|right|permission|permitted|legally) to work|legally (authori[sz]ed|entitled)|\bvisa\b|sponsor|years?('|’)? (of )?([\w&\/+.-]+ ){0,5}experience|how many years|how long have you|experience \(?(in )?years|permis de travail|autorisation de travail|ann[ée]es d.exp[ée]rience/i;
   const same = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
   const near = (a, b) => { a = clean(a).toLowerCase(); b = clean(b).toLowerCase(); return a && b && (a.includes(b) || b.includes(a)); };
 
@@ -84,7 +86,8 @@
   function fill(answers, files, notes, jobTitle, opts) {
     opts = opts || {};
     const byId = {}; (answers || []).forEach(a => { if (a && a.id) byId[a.id] = a.value; });
-    let filled = 0, attached = 0; const left = [];
+    let filled = 0, attached = 0; const left = [], confirm = [];
+    const toCheck = (el, label) => { if (!MUST_CHECK.test(label)) return; mark(el, false); const t = clean(label).slice(0, 80); if (!confirm.includes(t)) confirm.push(t); };
     document.querySelectorAll("[data-flous]").forEach(el => {
       const id = el.dataset.flous, type = (el.type || el.tagName).toLowerCase(), v = byId[id];
       if (type === "radio" || (type === "checkbox" && el.name && document.querySelectorAll(`input[type=checkbox][name="${CSS.escape(el.name)}"]`).length > 1)) {
@@ -97,11 +100,11 @@
           else if (el.required) left.push(label);
           return;
         }
-        if (!want.length) { if (el.required && ![...group].some(o => o.checked)) left.push(label); return; }
+        if (!want.length) { if ([...group].some(o => o.checked)) toCheck(el, label); if (el.required && ![...group].some(o => o.checked)) left.push(label); return; }
         group.forEach(o => {
           const t = clean((o.id && document.querySelector(`label[for="${CSS.escape(o.id)}"]`) || o.closest("label") || {}).innerText || o.value);
           if (want.some(w => same(w, t)) || (!want.some(w => group.length && [...group].some(g => same(w, g.value))) && want.some(w => near(w, t) && t.length > 1))) {
-            if (!o.checked) { o.click(); } mark(o, true); filled++;
+            if (!o.checked) { o.click(); } mark(o, true); toCheck(o, label); filled++;
           }
         });
         return;
@@ -126,20 +129,20 @@
           if (el.required || !NEVER_TICK.test(label)) { mark(el, false); left.push("Tick yourself if you agree: " + label.slice(0, 80)); }
           return;
         }
-        if (v && /^(true|yes|checked|1)$/i.test(String(v)) && !el.checked) { el.click(); mark(el, true); filled++; }
+        if (v && /^(true|yes|checked|1)$/i.test(String(v)) && !el.checked) { el.click(); mark(el, true); toCheck(el, label); filled++; }
         return;
       }
       if (v === undefined || v === null || v === "") { if (el.required && !el.value) { mark(el, false); left.push(questionFor(el).slice(0, 80)); } return; }
       if (el.tagName === "SELECT") {
         const opt = [...el.options].find(o => same(o.text, v)) || [...el.options].find(o => near(o.text, v) && o.value);
-        if (opt) { setValue(el, opt.value); mark(el, true); filled++; } else { mark(el, false); left.push(questionFor(el).slice(0, 80)); }
+        if (opt) { setValue(el, opt.value); mark(el, true); toCheck(el, questionFor(el)); filled++; } else { mark(el, false); left.push(questionFor(el).slice(0, 80)); }
         return;
       }
-      if (el.value && el.value.trim()) return;  // never overwrite what's already there
-      setValue(el, Array.isArray(v) ? v.join(", ") : String(v)); mark(el, true); filled++;
+      if (el.value && el.value.trim()) { toCheck(el, questionFor(el)); return; }  // never overwrite what's already there
+      setValue(el, Array.isArray(v) ? v.join(", ") : String(v)); mark(el, true); toCheck(el, questionFor(el)); filled++;
     });
-    if (!opts.quiet) panel(filled, attached, left.concat(notes || []), jobTitle);
-    return { filled, attached, left: left.length, leftItems: left.slice(0, 12), missing: missingRequired() };
+    if (!opts.quiet) panel(filled, attached, confirm.map(t => "Check this answer: " + t).concat(left, notes || []), jobTitle);
+    return { filled, attached, confirm, left: left.length, leftItems: left.slice(0, 12), missing: missingRequired() };
   }
 
   function panel(filled, attached, todo, jobTitle) {
@@ -152,7 +155,7 @@
       <button id="flous-x" style="margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer">✕</button></div>
       ${jobTitle ? `<div style="color:#555;margin-bottom:6px">For: ${esc(jobTitle)}</div>` : ""}
       <div>✅ <b>${filled}</b> answers filled · 📎 <b>${attached}</b> file${attached === 1 ? "" : "s"} attached</div>
-      <div style="color:#555;margin:6px 0">Green = filled by Flous. Orange = needs you.</div>
+      <div style="color:#555;margin:6px 0">Green = filled by Flous. Orange = needs you, or an answer you must check (work permit, visa, years of experience).</div>
       ${todo.length ? `<b>Check / do yourself:</b><ul style="margin:4px 0 0;padding-left:18px">${todo.slice(0, 10).map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
       <div style="margin-top:10px;padding:8px;background:#eef0ff;border-radius:8px">👀 Read every answer, fix anything, then <b>you</b> click <b>Submit</b>.
       Multi-step form? Click the Flous button again on each page.</div>

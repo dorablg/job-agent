@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import dashboard, direct, enrich, gmail, llm, profile, reminders, resume, screen, sources, tailor, telegram
+from . import dashboard, describe, direct, enrich, gmail, llm, profile, reminders, resume, screen, sources, tailor, telegram
 from .match import find_cv, from_tunisia, load_cv, score_jobs, title_excluded, unpaid, written_in
 from .sources import Job, fetch_all
 
@@ -135,9 +135,50 @@ def screen_new(matches: list[Job], cfg: dict) -> tuple[list[Job], list[Job]]:
         j.check = verdicts.get(j.id)
     dropped = [j for j in matches if j.check is not None and not screen.passes(j.check)]
     kept = [j for j in matches if j.check is None or screen.passes(j.check)]
-    kept.sort(key=lambda j: (rank(j.check), j.score), reverse=True)
+    kept = best_first(kept)
     print(f"AI screening: {len(verdicts)} checked, {len(dropped)} dropped as irrelevant or out of reach")
     return kept, dropped
+
+
+DESC_KEYS = ("desc_from", "desc_checked", "desc_url", "employer_location")
+
+
+def reuse_full_postings(jobs: list[Job], known: dict) -> None:
+    """Postings already read on an earlier run: use that text from the start, not the source's one-line summary."""
+    for j in jobs:
+        old = known.get(j.id) or {}
+        if old.get("desc_from") and describe.is_thin({"kind": j.kind, "source": j.source, "description": j.description}):
+            j.description = old["description"]
+            for k in DESC_KEYS:
+                setattr(j, k, old.get(k, ""))
+
+
+def read_full_postings(matches: list[Job], cv_text: str, cfg: dict) -> tuple[list[Job], list[Job]]:
+    """Reads the employer's full posting for matches that only had a title, then runs the rules and the AI check again
+    on the real text. Returns (kept, dropped)."""
+    rows = {j.id: {"id": j.id, "title": j.title, "url": j.url, "kind": j.kind, "source": j.source,
+                   "description": j.description, "link_how": getattr(j, "link_how", "direct"),
+                   "desc_from": getattr(j, "desc_from", "")} for j in matches}
+    gained = {r["id"] for r in describe.fill(list(rows.values()))}
+    closed = {k for k, r in rows.items() if r.get("closed")}
+    read = [j for j in matches if j.id in gained]
+    for j in read:
+        j.description = rows[j.id]["description"]
+        for k in DESC_KEYS:
+            setattr(j, k, rows[j.id].get(k, ""))
+    ok = score_jobs(read, cv_text, cfg)   # the real text can rule a job out (years, language, country)
+    kept, dropped = screen_new(ok, cfg) if ok else ([], [])
+    ids = {j.id for j in ok}
+    dropped += [j for j in matches if j.id in closed or (j.id in gained and j.id not in ids)]
+    print(f"Full postings: {len(gained)} read, {len(closed)} taken down, {len(dropped)} dropped after reading them")
+    return best_first(kept + [j for j in matches if j.id not in gained and j.id not in closed]), dropped
+
+
+def best_first(jobs: list[Job]) -> list[Job]:
+    """Best priority first, without letting one company or one kind of work fill the top."""
+    bal = dict(zip((id(j) for j in jobs), screen.balance(
+        [(j.company, (j.check or {}).get("family", ""), rank(j.check)) for j in jobs]), strict=True))
+    return sorted(jobs, key=lambda j: (bal[id(j)], j.score), reverse=True)
 
 
 def send_alerts(top: list[Job], cv_text: str, cfg: dict, send: bool) -> tuple[dict, set[str]]:
@@ -201,8 +242,11 @@ def recategorize(listings: dict, cv_text: str, cfg: dict) -> int:
 def backfill_screening(listings: dict, cfg: dict) -> None:
     """Screens older listings never checked, or checked with older rules (screen.VERSION); removes the ones that
     don't fit. A listing the AI could not judge this run keeps its old verdict."""
+    pv = profile.current_version()
     todo = [r for r in listings.values() if "check" not in r or (
-            (r.get("check") or {}).get("v") != screen.VERSION and not str(r.get("source", "")).startswith("Curated"))][:cfg.get("screen_backfill_per_run", 120)]
+            screen.outdated(r["check"], pv) and not str(r.get("source", "")).startswith("Curated"))]
+    todo.sort(key=lambda r: (r.get("check") or {}).get("v", 0) == screen.VERSION)   # old rules first
+    todo = todo[:cfg.get("screen_backfill_per_run", 120)]
     if not todo:
         return
     verdicts = screen.screen(todo)
@@ -217,13 +261,18 @@ def backfill_screening(listings: dict, cfg: dict) -> None:
 
 
 def backfill_kits(listings: dict, cv_text: str, cfg: dict) -> None:
-    """Older good matches without an apply kit get one (best chance first; one kit per duplicate posting)."""
+    """Older good matches without an apply kit get one (best first; one kit per duplicate posting). Kits written before
+    the full posting was read, or from an older profile, are then rewritten."""
     limit = cfg.get("max_backfill_kits_per_run", 0)
     if not limit:
         return
-    have = {dashboard._dupe_key(r) for r in listings.values() if "ai" in r}
-    todo = sorted((r for r in listings.values() if "ai" not in r and r.get("check") and r.get("kind") != "event"),
-                  key=lambda r: (rank(r.get("check")), FIT_RANK.get(r.get("fit"), 0)), reverse=True)
+    pv = profile.current_version()
+    stale = lambda r: bool("ai" in r and pv and (r["ai"] or {}).get("profile_v") != pv)
+    have = {dashboard._dupe_key(r) for r in listings.values() if "ai" in r and not stale(r)}
+    todo = [r for r in listings.values() if ("ai" not in r or stale(r)) and r.get("check") and r.get("kind") != "event"]
+    bal = dict(zip((r["id"] for r in todo), screen.balance(
+        [(r.get("company", ""), r["check"].get("family", ""), rank(r["check"])) for r in todo]), strict=True))
+    todo.sort(key=lambda r: ("ai" not in r, bal[r["id"]], FIT_RANK.get(r.get("fit"), 0)), reverse=True)
     picked, keys = [], set(have)
     for r in todo:
         k = dashboard._dupe_key(r)
@@ -262,7 +311,7 @@ def prune(listings: dict, cfg: dict, today: str) -> int:
             r.get("kind") in f.get("exclude_kinds", [])) or (
             cats and r.get("category") and r["category"] not in cats) or (
             f.get("tunisia_eligible_only") and not from_tunisia(r.get("kind", "job"), r.get("mode", ""), r.get("location", ""), text))
-        if (dl and dl < today) or (board in sources.BOARDS_OK and k not in sources.LIVE_IDS) or (lang and lang in banned) or unwanted:
+        if r.get("closed") or (dl and dl < today) or (board in sources.BOARDS_OK and k not in sources.LIVE_IDS) or (lang and lang in banned) or unwanted:
             del listings[k]
             removed += 1
     return removed
@@ -332,6 +381,8 @@ def run(dry: bool = False) -> int:
     fresh = new_jobs(jobs, seen)
     print(f"{len(jobs)} fetched, {len(fresh)} new")
 
+    if dashboard.enabled():
+        reuse_full_postings(fresh, dashboard.load())
     curated = [j for j in jobs if j.source.startswith("Curated") and not deadline_passed(j, today)]
     with phase("score"):
         matches = score_jobs([j for j in fresh if not j.source.startswith("Curated")], cv_text, cfg)
@@ -346,6 +397,11 @@ def run(dry: bool = False) -> int:
         rj = [j for j in matches if "remjobs.works" in j.url]
         if rj and not dry:
             print(f"Direct employer links: {direct.resolve_jobs(rj)} of {len(rj)} new RemJobs jobs")
+    if not dry:
+        with phase("full postings"):
+            matches, gone = read_full_postings(matches, cv_text, cfg)
+            for j in gone:
+                seen[j.id] = stamp
     limit = cfg.get("max_alerts_per_run", 8)
     top = [j for j in matches if j.check][:limit]  # only screened ones go to Telegram
     print(f"{len(matches)} match your profile; sending top {len(top)}")
@@ -365,10 +421,17 @@ def run(dry: bool = False) -> int:
             listings = dashboard.load()
             for j in curated + matches:  # every match goes on the website, even beyond the Telegram limit
                 dashboard.upsert(listings, dashboard.record(j, tailored.get(j.id)))
+            print(f"Direct employer links for older listings: {direct.resolve(list(listings.values()))} found")
+            read = describe.fill(list(listings.values()))
+            for r in read:   # judged and written from the title alone: screen again, and rewrite the kit in time
+                if r.get("check"):
+                    r["check"]["v"] = 0
+                if r.get("ai"):
+                    r["ai"]["profile_v"] = "before the full posting"
+            print(f"Full postings for older listings: {len(read)} read")
             print(f"Re-checked the board against today's rules: {recategorize(listings, cv_text, cfg)} no longer fit")
             backfill_screening(listings, cfg)
             backfill_kits(listings, cv_text, cfg)
-            print(f"Direct employer links for older listings: {direct.resolve(list(listings.values()))} found")
             print(f"Removed {prune(listings, cfg, today)} expired or closed listings, "
                   f"{thin(listings, cfg)} repeats (same role / too many from one company)")
             dashboard.save(listings)

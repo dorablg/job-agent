@@ -107,6 +107,31 @@ TN_NO = re.compile(r"(citizens|residents|nationals) (of|from) (the )?(us|u\.s\.|
                    r"eea|canadian|american|european) (citizens|residents|nationals)|must (be|reside|live) (located |based )?"
                    r"in the (us|u\.s\.|united states|uk|united kingdom|eu)|eligible to work in the (us|uk|eu) without", re.I)
 
+# ---- jobs: whose words count ----
+# These sites write their own location label, so "Worldwide" there is not the employer speaking. Their descriptions are
+# the employer's text, except RemJobs', which is put together by us until the real posting has been read.
+AGGREGATORS = re.compile(r"^(remjobs|alignerr|himalayas|arbeitnow|remotive|remoteok|jobicy|we work remotely|working nomads|adzuna|"
+                         r"jooble|reed|keejob)", re.I)
+_OPEN = r"(worldwide|world-wide|globally|from anywhere|anywhere in the world|any(where| country| location)|all countries|" \
+        r"\bafrica\b(?! republic)|\bmena\b|\bemea\b|middle east)"
+_HIRING = r"\b(remote(ly)?|hir(e|es|ing)|candidates?|applicants?|applications?|open to|based|located|location|work(ing)? from|" \
+          r"team members?|contractors?|live|reside|role is)\b"
+JOB_OPEN = re.compile(rf"\btunisians\b|{_HIRING}[^.]{{0,90}}\btunisia\b|\btunisia\b[^.]{{0,40}}\b(remote|based)|all nationalities|any nationality|work from anywhere|{_HIRING}[^.]{{0,90}}{_OPEN}|"
+                      rf"{_OPEN}[^.]{{0,60}}{_HIRING}", re.I)
+# "supporting customers worldwide", "a global leader with offices in Africa": about the company, not about applicants
+NOT_APPLICANTS = re.compile(r"\b(customers?|clients?|users?|businesses|companies|brands?|merchants?|partners?|offices?|markets?|"
+                            r"people|organi[sz]ations?|teams?|communities|enterprises|millions?)\b(\W+\w+){0,4}?\W+"
+                            r"(worldwide|globally|(across|in|from)( the)? (africa|mena|emea|middle east|all countries|any country))", re.I)
+
+
+def _open_job(text: str) -> str:
+    for s in _sentences(text):
+        if JOB_OPEN.search(s) and (re.search(r"\btunisia", s, re.I)   # a list that names Tunisia is fine
+                                   or not (NOT_APPLICANTS.search(s) or COUNTRY_LIST.search(s))):
+            return s[:300]
+    return ""
+
+
 FUNDING_ITEMS = {
     "tuition": r"tuition|course fees?|programme fees?|registration fees? (is |are )?(waived|covered)",
     "travel": r"travel|flights?|airfare|air tickets?|round[- ]trip|transportation",
@@ -149,11 +174,27 @@ def eligibility(r: dict, text: str) -> dict:
     if quote_no and not re.search(r"\btunisia", quote_no, re.I):
         return {"tunisia": "no", "quote": quote_no, "source": "posting"}
     job = opp_type(r) == "job"
-    quote = _find_open(f"{r.get('location', '')}.\n{text}", TN_YES) if job else _find_open(text, TN_YES_PROGRAM)
-    if quote:
-        return {"tunisia": "yes", "quote": quote, "source": "posting"}
     chk = r.get("check") or {}
     geo = chk.get("geo")
+    if job:
+        source, label = str(r.get("source", "")), str(r.get("location", ""))
+        own_text = bool(r.get("desc_from")) or not source.startswith("RemJobs")
+        ai_no = geo == "rejected" and chk.get("v", 0) >= 4   # it read the full posting
+        quote = _open_job(f"{r.get('title', '')}.\n{r.get('description', '')}") if own_text and not ai_no else ""
+        if quote:
+            return {"tunisia": "yes", "quote": quote, "source": "posting"}
+        theirs = str(r.get("employer_location", "")) or ("" if AGGREGATORS.search(source) else label)
+        if theirs and not ai_no and TN_YES.search(theirs):
+            return {"tunisia": "yes", "quote": f"Location: {theirs}", "source": "employer's job page"}
+        if theirs and r.get("employer_location") and geo != "rejected" and not re.fullmatch(r"\W*(fully )?remote\W*", theirs, re.I):
+            return {"tunisia": "unknown", "quote": f"The employer's page says: {theirs}", "source": "employer's job page"}
+        if label and geo != "rejected" and AGGREGATORS.search(source) and TN_YES.search(label):
+            return {"tunisia": "unknown", "quote": f"{source} lists it as \"{label}\", but the employer's own page was not "
+                    "seen saying so", "source": "job site label"}
+    else:
+        quote = _find_open(text, TN_YES_PROGRAM)
+        if quote:
+            return {"tunisia": "yes", "quote": quote, "source": "posting"}
     if not job:   # a programme abroad is on-site by design: its location says nothing about who may apply
         return {"tunisia": "unknown", "quote": f"AI check: {chk['why']}" if chk.get("why") else "",
                 "source": "AI check" if chk.get("why") else ""}

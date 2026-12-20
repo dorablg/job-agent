@@ -65,5 +65,6 @@ def test_screen_parses_and_clamps_model_output(monkeypatch):
         {"id": "zzz", "keep": True, "chance": 90},                    # unknown id is ignored
         {"id": "b", "keep": "yes", "chance": "n/a"},                   # junk numbers become 0
     ]})
+    monkeypatch.setattr(screen.profile, "for_screening", lambda p=None: "Confirmed facts")
     out = screen.screen([{"id": "a", "title": "x"}, {"id": "b", "title": "y"}])
     assert out["a"]["chance"] == 100 and "zzz" not in out and out["b"]["chance"] == 0

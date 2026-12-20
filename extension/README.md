@@ -28,6 +28,7 @@ page and highlights what it filled (green) and what needs you (orange). You clic
 ## Rules
 - Only your dashboard page can start the agents, and only for normal web pages.
 - They tick privacy-notice acknowledgements only. Never marketing, talent-pool or "I certify" boxes.
+- If a form asks about your work permit, visa or years of experience, they fill the answer but never submit: you check it first.
 - Never auto-submits on LinkedIn, Indeed or Glassdoor. Never solves CAPTCHAs.
 - Never invents experience. Visa and work-authorisation questions are answered truthfully.
 - Your password is used once to create a locked key stored in the extension. The password itself is not kept.

@@ -31,6 +31,7 @@ where it's safe, reads the replies in your Gmail, and reminds you of every deadl
 | ✍️ **Writes** | A full ATS CV in one of two versions (Fintech & Technical Operations, or AI & Data, picked from the category), a cover letter, screening answers and tips. |
 | 💬 **Alerts** | Telegram cards with the match, chance, missing keywords, tips and the CV/letter files. |
 | 🌐 **Website & phone app** | Swipe, Discover (grouped categories, filters, search), Applications (Overview analytics, searchable Database, Board, Emails) and Profile. Installable on your phone ("Add to Home screen"). |
+| 🔎 **Real postings** | Jobs that arrive as a bare title get their full text from the employer's own page, then are scored against your current profile. "Verified" needs the employer's own words, not a job site's label, and no single company can fill the top of the list |
 | ⚡ **Agents** | Swipe right to queue jobs, then press **Let agents apply**. The browser extension opens each job, clicks Apply, writes tailored answers, fills the form, attaches your CV and letter, and **submits only on standard forms when everything is answered**. Everything else is left filled for you to check. |
 | 📬 **Gmail** | Reads replies (read-only), sorts them (confirmation, test, interview, rejection, offer or acceptance, request), updates each application and extracts dated tasks. |
 | ⏰ **Reminders** | One Telegram message each morning: what's due today, in the next 3 days and this week, including weekly tasks. Nothing on empty days. |

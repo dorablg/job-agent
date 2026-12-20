@@ -887,7 +887,9 @@ function badges(r){
   if(VERDICT[r.verdict]) b.push(`<span class="bd ${VERDICT[r.verdict][0]}" title="${esc(r.verdict_why||"Eligibility and funding confirmed on the page")}">${VERDICT[r.verdict][1]}</span>`);
   if(r.check) b.push(`<span class="bd ${r.check.chance>=70?"good":r.check.chance>=50?"acc":"warn"}" title="${esc(r.check.why||"")}">🤖 ${r.check.chance}% chance</span>`);
   const GEO = {tunisia:["good","✅ Open to Tunisia"], worldwide:["good","🌍 Remote worldwide"], region:["good","🌍 Remote, region incl. Tunisia"], unverified:["warn","❔ Eligibility unverified"]};
-  if(r.check && GEO[r.check.geo]) b.push(`<span class="bd ${GEO[r.check.geo][0]}">${GEO[r.check.geo][1]}</span>`);
+  const proven = typeOf(r) !== "job" || (r.elig||{}).tunisia === "yes";   // "Worldwide" on a job site is not proof
+  if(r.check && GEO[r.check.geo] && proven) b.push(`<span class="bd ${GEO[r.check.geo][0]}">${GEO[r.check.geo][1]}</span>`);
+  if(r.thin) b.push(`<span class="bd warn" title="The job site gives no description and the employer's page could not be read. Open the link before applying.">📄 Title only</span>`);
   if(r.check && r.check.salary) b.push(`<span class="bd good">💰 ${esc(r.check.salary)}</span>`);
   else if(r.check && ["EUR","USD"].includes(r.check.currency)) b.push(`<span class="bd good">💵 Paid in ${r.check.currency}</span>`);
   if(r.check && ["night","shifts"].includes(r.check.schedule)) b.push(`<span class="bd warn">🌙 ${r.check.schedule==="night"?"Night shifts":"Rotating shifts"}</span>`);
@@ -895,7 +897,7 @@ function badges(r){
   if(r.check && r.check.visa==="needed") b.push(`<span class="bd warn">🛂 Visa needed</span>`);
   if(r.fit) b.push(`<span class="bd ${r.fit==="Excellent"?"good":r.fit==="Very good"?"acc":"warn"}">🎯 ${esc(r.fit)} fit</span>`);
   if(r.travel) b.push(`<span class="bd good">✈️ Travel & stay covered</span>`);
-  if(r.mode === "remote" && !["London / UK","Italy","Europe","Gulf"].includes(r.focus)) b.push(r.tunisia==="yes" ? `<span class="bd good">✅ Open to Tunisia</span>` : r.tunisia==="no" ? `<span class="bd bad">⛔ Not open to Tunisia</span>` : `<span class="bd warn">❔ Check Tunisia eligibility</span>`);
+  if(r.mode === "remote" && !["London / UK","Italy","Europe","Gulf"].includes(r.focus)) b.push(r.tunisia==="yes" && proven ? `<span class="bd good">✅ Open to Tunisia</span>` : r.tunisia==="no" ? `<span class="bd bad">⛔ Not open to Tunisia</span>` : `<span class="bd warn">❔ Check Tunisia eligibility</span>`);
   if(r.currency) b.push(`<span class="bd good">💵 ${esc(r.currency)}</span>`);
   if(r.visa === "sponsor") b.push(`<span class="bd good">🛂 Visa sponsorship</span>`);
   if(r.visa === "rtw") b.push(`<span class="bd bad">🛂 Needs right to work</span>`);
@@ -915,7 +917,7 @@ function badges(r){
 function renderCards(){
   const sort = $("#sort").value;
   const rows = L().filter(r => match(r)).sort((a,b) =>
-    sort === "fit" ? (prio(b) - prio(a)) || (((b.check||{}).chance||0) - ((a.check||{}).chance||0)) || ((FITRANK[b.fit]||0) - (FITRANK[a.fit]||0)) || (b.tunisia==="yes") - (a.tunisia==="yes") || b.score - a.score :
+    sort === "fit" ? (top4me(b) - top4me(a)) || (((b.check||{}).chance||0) - ((a.check||{}).chance||0)) || ((FITRANK[b.fit]||0) - (FITRANK[a.fit]||0)) || (b.tunisia==="yes") - (a.tunisia==="yes") || b.score - a.score :
     sort === "found" ? b.found.localeCompare(a.found) : sort === "ats" ? b.ats - a.ats :
     sort === "deadline" ? ((days(a.deadline) ?? 999) < 0 ? 999 : (days(a.deadline) ?? 999)) - ((days(b.deadline) ?? 999) < 0 ? 999 : (days(b.deadline) ?? 999)) : b.score - a.score);
 
@@ -1415,7 +1417,10 @@ function swipeQueue(){
 // jobs, internships, alternance first; free community events last
 // priority (out of 100) agreed with Dorra: eligibility 25, EUR/USD 20, skills 20, hiring odds 10, career 10, schedule 10, freshness 5
 function prio(r){ const c = r.check || {}; return c.priority ?? r.priority ?? Math.round((c.chance||0) * 0.6); }
-function swipeRank(r){ const c = prio(r); return c + (r.kind === "event" ? -25 : 0) + (/\b(course|certificate|certification|webinar)\b/i.test(r.title) ? -30 : 0) + 0
+// ranking score: priority, a little lower when eligibility is unproven or there is only a title, and balanced so one company
+// (e.g. 30 AI-training gigs) can't fill the top (agent/dashboard.py ranked())
+function top4me(r){ return r.bal ?? prio(r); }
+function swipeRank(r){ const c = top4me(r); return c + (r.kind === "event" ? -25 : 0) + (/\b(course|certificate|certification|webinar)\b/i.test(r.title) ? -30 : 0) + 0
   + (/AI training/.test(r.category) ? 5 : 0) + (r.kind === "internship" && r.paid === "paid" ? 8 : 0); }
 function swipeCardHTML(r, back){
   const c = r.check || {}, ai = r.ai || {};
@@ -1553,6 +1558,7 @@ function startAgents(){
   const ok = confirm(`🤖 Let the agents apply to ${q.length} job${q.length>1?"s":""}?\n\n` +
     `• For each one they open the site, click Apply, write tailored answers, fill the form and attach your tailored CV and cover letter.\n` +
     `• On standard forms (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Teamtailor, Recruitee) where EVERY question is answered, they SUBMIT for you and tick “I have read the privacy notice”. Maximum 25 per day.\n` +
+    `• If a form asks about work permit, visa or years of experience, they fill it but do NOT submit: you check those answers first.\n` +
     `• Everything else (other sites, CAPTCHAs, unanswered questions, LinkedIn/Indeed) is filled and left open in a tab for you to check and submit.\n\n` +
     `Keep this tab open while they work. Start?`);
   if(!ok) return;

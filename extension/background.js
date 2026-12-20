@@ -60,7 +60,7 @@ async function fillTab(tabId, opts = {}) {
   if (letter) files.cover_letter = { name: `${base}_Cover_Letter.pdf`, b64: FLOUS.letterPdf(D, letter) };
   const tabUrl = await chrome.tabs.get(tabId).then(t => t.url).catch(() => "");
   await remember(tabId, { id: listing && listing.id, title: listing ? `${listing.title}${listing.company ? " — " + listing.company : ""}` : page.title, url: tabUrl });
-  let total = { filled: 0, attached: 0, left: 0, leftItems: [], missing: [], frameId: frames[0].frameId };
+  let total = { filled: 0, attached: 0, left: 0, leftItems: [], missing: [], confirm: [], frameId: frames[0].frameId };
   const fillOpts = { consent: !!opts.consent, quiet: !!opts.quiet };
   for (const f of frames) {
     const [r] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [f.frameId] },
@@ -69,6 +69,7 @@ async function fillTab(tabId, opts = {}) {
     if (r && r.result) {
       total.filled += r.result.filled; total.attached += r.result.attached; total.left += r.result.left;
       total.leftItems.push(...(r.result.leftItems || [])); total.missing.push(...(r.result.missing || []));
+      total.confirm.push(...(r.result.confirm || []));
     }
   }
   total.notes = out.notes || [];
@@ -112,6 +113,7 @@ chrome.tabs.onCreated.addListener(tab => {   // the site opened the form in a ne
      - you started the batch with auto-submit allowed,
      - the form is on a standard applicant-tracking site (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Teamtailor, Recruitee),
      - every required field is filled and nothing was flagged "needs you" (no unanswered question, no consent left),
+     - the form does not ask about work permit, visa or years of experience (filled, but you check those first),
      - your CV was attached, there is no CAPTCHA, and today's limit is not reached.
    Otherwise the tab stays open, filled, for you to check and submit. LinkedIn / Indeed are never submitted. */
 const SAFE_ATS = /(^|\.)(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|smartrecruiters\.com|teamtailor\.com|recruitee\.com)$/i;
@@ -189,6 +191,7 @@ async function applyOne(item) {
     if (NEVER_AUTO.test(host)) blockers.push(`${host} does not allow automated applying`);
     else if (!SAFE_ATS.test(host)) blockers.push(`${host} is not a standard application form`);
     if (fill.left) blockers.push(`${fill.left} item(s) need you: ${fill.leftItems.slice(0, 3).join("; ")}`);
+    if (fill.confirm.length) blockers.push(`you must check ${fill.confirm.length} answer(s) first: ${fill.confirm.slice(0, 3).join("; ")}`);
     if (fill.missing.length) blockers.push(`required: ${fill.missing.slice(0, 3).join("; ")}`);
     if (!fill.attached) blockers.push("CV could not be attached");
     if (await inFrame(tab.id, fill.frameId, () => window.__flous.hasCaptcha())) blockers.push("there is a CAPTCHA");

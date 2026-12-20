@@ -58,6 +58,23 @@ def text(p: dict) -> str:
     return "\n".join(out).strip()
 
 
+def for_screening(p: dict | None = None) -> str:
+    """Shorter version for job screening: her confirmed facts, work, skills and languages. Preferences are left out
+    (the screening rules decide what she is looking for); private notes about studies stay, they affect schedules."""
+    p = load() if p is None else p
+    if not p:
+        return OLD_FILE.read_text(encoding="utf-8")[:6000] if OLD_FILE.exists() else ""
+    ident = p.get("identity") or {}
+    out = [f"Based in {ident.get('base', '')}. Citizenship: {ident.get('citizenship', '')}. Languages: {ident.get('languages', '')}."]
+    out += [f"- {f.get('text', '')}" for f in p.get("facts") or [] if _ok(f)]
+    out += [f"- {a.get('title', '')}" + (f" | tools: {a['tools']}" if a.get("tools") else "")
+            for a in p.get("achievements") or [] if _ok(a)]
+    certs = [c.get("name", "") for c in p.get("certifications") or [] if _ok(c)]
+    out += ["- Certifications: " + "; ".join(certs)] if certs else []
+    out += [f"- Skills, {k.replace('_', ' ')}: {', '.join(map(str, v))}" for k, v in (p.get("skills") or {}).items()]
+    return "\n".join(out).strip()
+
+
 def version(p: dict) -> str:
     """Changes whenever anything the AI can use changes (not when only pending items change)."""
     t = text(p)

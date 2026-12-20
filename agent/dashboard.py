@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from . import enrich, opportunity, profile, resume, search, secure, tailor, writing
+from . import describe, enrich, opportunity, profile, resume, screen, search, secure, tailor, writing
 from .sources import Job
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +106,8 @@ def record(j: Job, ai: dict | None) -> dict:
     }
     if getattr(j, "check", None):
         r["check"] = j.check
-    for k in ("via", "link_how", "link_checked"):   # set by direct.py when a RemJobs link was replaced
+    # set by direct.py when a RemJobs link was replaced, and by describe.py when the full posting was read
+    for k in ("via", "link_how", "link_checked", "desc_from", "desc_checked", "desc_url", "employer_location"):
         if getattr(j, k, None):
             r[k] = getattr(j, k)
     if ai:
@@ -126,6 +127,9 @@ def upsert(listings: dict, new: dict) -> None:
         new["found"] = old.get("found", new["found"])
         if "ai" not in new and "ai" in old:
             new["ai"] = old["ai"]
+        if old.get("desc_from") and not new.get("desc_from"):   # never go back to a title-only text
+            for k in ("description", "desc_from", "desc_checked", "desc_url", "employer_location"):
+                new[k] = old.get(k, "")
     listings[new["id"]] = new
 
 
@@ -163,6 +167,23 @@ def with_csp(html: str, sites: list[str] | None = None) -> str:
     return html.replace("__CSP__", CSP.format(script=hashes or "'none'", sites=origins), 1)
 
 
+def ranked(rows: list[dict]) -> list[dict]:
+    """Adds "thin" (title only) and "bal", the ranking score behind "Top priority for me": the agreed priority, minus a
+    little when eligibility is not proven or there is no real description, balanced so that one company or one kind of
+    work cannot fill the top (screen.balance)."""
+    scored = []
+    for r in rows:
+        chk = r.get("check") or {}
+        base = chk.get("priority", r.get("priority") or chk.get("chance", 0) * 0.6)
+        r["thin"] = describe.is_thin(r)
+        if opportunity.opp_type(r) == "job":
+            base -= (6 if (r.get("elig") or {}).get("tunisia") != "yes" else 0) + (8 if r["thin"] else 0)
+        scored.append((r.get("company", ""), chk.get("family") or r.get("type", ""), base))
+    for r, b in zip(rows, screen.balance(scored), strict=True):
+        r["bal"] = b
+    return rows
+
+
 def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None, searches: list | None = None) -> Path:
     applicant_file = ROOT / "cv" / "applicant.yaml"
     applicant = yaml.safe_load(applicant_file.read_text(encoding="utf-8")) if applicant_file.exists() else {}
@@ -172,7 +193,7 @@ def build(listings: dict, cv_text: str, cfg: dict, responses: list | None = None
     sites = [s for s in (cfg.get("opportunity_search") or {}).get("sites", []) if s.startswith("https://")]
     payload = {
         "generated": datetime.now(UTC).isoformat(),
-        "listings": _unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found,
+        "listings": ranked(_unique([opportunity.apply(enrich.apply(dict(r)), today) for r in sorted(listings.values(), key=lambda r: r.get("found", ""), reverse=True)]) + found),
         "responses": responses or [],
         "categories": [c["name"] for c in cfg.get("categories", [])],
         "types": opportunity.TYPES,

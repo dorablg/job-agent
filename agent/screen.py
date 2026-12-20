@@ -2,30 +2,22 @@
 and that she can realistically get. Each listing gets a chance score (0-100) and a one-line reason.
 
 Runs on the free Gemini tier in batches of 20, using the lighter model first, and remembers its verdicts
-(stored on the listing), so each posting is screened only once.
+(stored on the listing), so each posting is screened once per rules version and profile version. Her profile comes from
+cv/profile.yaml (confirmed facts only), never from a copy kept here.
 """
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 
-from . import llm
-
-PROFILE = """Dorra Bouallegue, lives in Sousse, Tunisia and stays there: she works REMOTELY for foreign employers.
-- BSc Computer Science (2025). Now studying for an engineering degree at Ecole Polytechnique de Sousse (needs flexible
-  or compatible hours).
-- ~1 year PayPal Europe customer operations, employed through Transcom (NOT directly by PayPal): payment and transaction
-  inquiries, disputes, account limitations/restrictions, transaction investigations, escalations and complex cases,
-  mentor to colleagues across 3 European teams (mentor, not manager), KPIs: AHT, FCR, NPS, quality.
-- Enova Robotics, AI / predictive maintenance intern: Python, ML (SVM, Random Forest), ROS, PostgreSQL, React dashboard.
-- TAV Airports, AI intern: LSTM forecasting, Python, TensorFlow, predictive analytics.
-- MERN + WebRTC software project, agile team lead.
-- Skills: Python, SQL, JavaScript, React, Node.js, FastAPI, Docker, ML/DL, LLMs, RAG, generative AI, AI agents.
-- Certifications: NVIDIA, Google Generative AI, Oracle Cloud AI, Cisco. IELTS Academic 7.0 (C1).
-- Languages: Arabic native, French advanced, English C1. No German, Italian, Dutch, Spanish, etc.
-- Pay: $300-500/month is an acceptable start (part-time), $600-900 good, $1,000-1,200 full-time target. EUR/USD."""
+from . import describe, enrich, llm, profile
 
 TARGETS = """GOAL: international income in EUR or USD as fast as possible, from a job that also moves her toward AI
 and fintech (fraud analytics, AI operations, applied ML). Paid, junior/entry-friendly, remote.
+
+SITUATION: she lives in Sousse, Tunisia and stays there, working REMOTELY for foreign employers. She needs flexible or
+normal hours. Pay: $300-500/month is an acceptable start (part-time), $600-900 good, $1,000-1,200 full-time target.
 
 HARD RULES (reject if broken):
 - Remote work she can do while LIVING IN TUNISIA, for a FOREIGN / international employer or client.
@@ -65,9 +57,15 @@ J. Paid research assistant roles in AI / data / CS (MEDIUM).
 PROMPT = """You screen job postings for one person. Be strict and honest: she keeps getting irrelevant results.
 Never invent salary, currency or location eligibility: say "unverified" when the posting does not state it.
 
+HER CONFIRMED PROFILE (the only facts about her you may use):
 {profile}
 
 {targets}
+
+HOW TO READ A POSTING: "listing label" is what a job website says about the location and can be wrong. "employer's page"
+and the text are the employer's own words and always win: if they name only other countries (e.g. "US", "France Remote;
+Germany Remote", "must be based in ..."), geo is "rejected" even when the label says Worldwide. A posting marked TITLE ONLY
+has no description: judge the title, use "unverified" for anything not stated, and do not give a chance above 70.
 
 For EACH posting below return:
 - "keep": true only if it breaks no hard rule, fits one of A-J, and she has a realistic chance.
@@ -92,13 +90,48 @@ Return ONLY JSON: {{"results": [{{"id": "<id>", "keep": true, "chance": 70, "hir
 "currency": "USD", "salary": "", "schedule": "flexible", "employer": "foreign", "family": "fintech_ops", "why": "..."}}]}}"""
 
 LITE = ["gemini-3.5-flash-lite"]
-VERSION = 3   # raise when TARGETS change: every listing is screened again with the new rules
+VERSION = 4   # raise when TARGETS change: every listing is screened again with the new rules
+
+
+# sentences that decide whether she can get the job at all...
+HARD = re.compile(r"\b(\d+\+?\s*(-\s*\d+\s*)?(years?|yrs?)|based in|must (be|have|live|reside)|reside|residen|eligib|"
+                  r"authori[sz]|right to work|visa|sponsor|worldwide|anywhere|countries|location|fluen|native|degree)", re.I)
+# ...and the ones about what the job is like
+SOFT = re.compile(r"\b(experience|require|need to|located|remote|time ?zone|overlap|english|french|arabic|german|spanish|"
+                  r"shift|weekend|night|hours|part[- ]time|full[- ]time|contract|freelance|salary|compensation|usd|eur|"
+                  r"junior|entry[- ]level|senior)", re.I)
+
+
+def digest(desc: str, limit: int = 1800) -> str:
+    """The whole posting in a short form, in its own words and order: the opening, then every sentence that can rule
+    her out (years, place, languages, degree), then requirements, hours and pay. Short postings are kept complete."""
+    flat = " ".join(desc.split())
+    if len(flat) <= limit:
+        return flat
+    parts = [x[:260] for x in (" ".join(x.split()) for x in re.split(r"(?<=[.!?;])\s+|\n+", desc)) if x]
+    wanted = set(enrich.requirements(desc))
+    lead, n = set(), 0
+    for i, x in enumerate(parts):
+        if n >= 300:
+            break
+        lead.add(i)
+        n += len(x)
+    tier = lambda i: 0 if i in lead else 1 if HARD.search(parts[i]) else 2 if parts[i] in wanted or SOFT.search(parts[i]) else 9
+    picked, size = [], 0
+    for i in sorted(range(len(parts)), key=lambda i: (tier(i), i)):
+        if tier(i) < 9 and size + len(parts[i]) + 1 <= limit:
+            picked.append(i)
+            size += len(parts[i]) + 1
+    return " ".join(parts[i] for i in sorted(picked))
 
 
 def _item(r: dict) -> str:
-    desc = " ".join((r.get("description") or "").split())[:500]
+    desc = digest(r.get("description") or "")
+    if describe.is_thin(r):
+        desc = "TITLE ONLY (no description available). " + desc
     return (f'- id: {r["id"]}\n  type: {r.get("kind", "job")} | {r.get("title", "")} | {r.get("company") or "-"} | '
-            f'{r.get("location") or "location not stated"} | {r.get("mode", "")}'
+            f'listing label: {r.get("location") or "location not stated"} | {r.get("mode", "")}'
+            f'{" | employer page: " + r["employer_location"] if r.get("employer_location") else ""}'
             f'{" | pay: " + r["salary"] if r.get("salary") else ""}\n  text: {desc}')
 
 
@@ -108,9 +141,13 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
     out: dict[str, dict] = {}
     if not llm.available():
         return out
+    about, pv = profile.for_screening(), profile.version(profile.load())
+    if not about:
+        print("  screening skipped: no profile (cv/profile.yaml) to compare the jobs with")
+        return out
     for i in range(0, len(rows), batch):
         part = rows[i:i + batch]
-        prompt = PROMPT.format(profile=PROFILE, targets=TARGETS, items="\n".join(_item(r) for r in part))
+        prompt = PROMPT.format(profile=about, targets=TARGETS, items="\n".join(_item(r) for r in part))
         try:
             ans = llm.ask_json(prompt, models=LITE, temperature=0.2)
             res = ans if isinstance(ans, list) else ans.get("results", [])
@@ -133,7 +170,7 @@ def screen(rows: list[dict], batch: int = 20) -> dict[str, dict]:
                      "geo": str(x.get("geo", "unverified"))[:12].lower(), "currency": str(x.get("currency", "unverified"))[:12],
                      "salary": str(x.get("salary", "") or "")[:60], "schedule": str(x.get("schedule", "unknown"))[:10].lower(),
                      "employer": str(x.get("employer", "unknown"))[:10].lower(),
-                     "family": str(x.get("family", "other"))[:24], "why": str(x.get("why", ""))[:140], "v": VERSION}
+                     "family": str(x.get("family", "other"))[:24], "why": str(x.get("why", ""))[:140], "v": VERSION, "pv": pv}
                 v["priority"] = priority(v)
                 out[x["id"]] = v
     return out
@@ -151,6 +188,34 @@ def priority(v: dict, fresh: bool = True) -> int:
     return round(GEO_PTS.get(v.get("geo"), 10) + CURRENCY_PTS.get(cur.upper() if cur.upper() in ("EUR", "USD") else cur.lower(), 6)
                  + 0.20 * v.get("chance", 0) + 0.10 * v.get("hire", v.get("chance", 0))
                  + 0.10 * v.get("career", 50) + SCHEDULE_PTS.get(v.get("schedule"), 6) + (5 if fresh else 2))
+
+
+def outdated(check: dict | None, pv: str = "") -> bool:
+    """Judged with older rules, an older profile (pv = today's version), or before its full description was read."""
+    c = check or {}
+    return c.get("v") != VERSION or bool(pv and c.get("pv") != pv)
+
+
+def balance(scored: list[tuple[str, str, float]]) -> list[float]:
+    """Keeps one company or one kind of work from filling the top of the list. Takes (company, family, score) for each
+    row and returns a ranking score for each: going from best to worst, every further job from the same company costs
+    8 points and from the same family 2, so the 3 best AI-training gigs stay on top but the 20th doesn't hide a good
+    fintech job. Nothing is removed."""
+    left = set(range(len(scored)))
+    companies: Counter = Counter()
+    families: Counter = Counter()
+    out = [0.0] * len(scored)
+    while left:
+        eff = lambda i: scored[i][2] - 8 * companies[scored[i][0]] - 2 * families[scored[i][1]]
+        i = max(left, key=lambda i: (eff(i), scored[i][2], -i))
+        out[i] = round(eff(i), 1)
+        left.remove(i)
+        company, family, _ = scored[i]
+        if company:
+            companies[company] += 1
+        if family:
+            families[family] += 1
+    return out
 
 
 def passes(check: dict | None, min_chance: int = 40) -> bool:

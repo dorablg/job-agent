@@ -284,12 +284,13 @@ def locate(rows: list[dict], limit: int = 80) -> int:
     items = "\n".join(f"#{i} {r.get('company', '')} | {r.get('role', '')} | {r.get('subject', '')} | {r.get('summary', '')}"
                       for i, r in enumerate(todo))
     try:
-        res = llm.ask_json(LOCATE.format(items=items), temperature=0.1).get("results", [])
+        res = llm.ask_json(LOCATE.format(items=items), temperature=0.1)
+        res = res.get("results", []) if isinstance(res, dict) else res   # some models send the bare list
     except Exception as ex:
         print(f"  gmail locate failed: {ex}")
         return 0
     done = 0
-    for x in res:
+    for x in res if isinstance(res, list) else []:
         try:
             r = todo[int(x["i"])]
         except Exception:

@@ -114,7 +114,9 @@ def record(j: Job, ai: dict | None) -> dict:
         r["ai"] = {k: ai.get(k) for k in ("fit_summary", "ats_score_estimate", "keywords_to_add", "skill_gaps",
                                           "tailored_headline", "tailored_summary", "tailored_skills",
                                           "tailored_bullets", "boost_tips", "cover_letter", "key_requirements",
-                                          "deadline", "salary_or_funding", "screening_answers", "ats_cv")}
+                                          "deadline", "salary_or_funding", "screening_answers", "ats_cv",
+                                          "plan", "stories_used", "checks", "master", "ready", "student_ok", "fact_checked", "struck",
+                                          "doubts")}
         r["ai"]["profile_v"] = profile.current_version()   # which profile version this kit was written from
     else:
         r["tips"] = tailor.basic_tips(j)

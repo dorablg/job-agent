@@ -29,11 +29,19 @@ Keywords from the posting missing from the CV: {missing}
 STRICT RULES: never invent experience, degrees, employers, dates or numbers that are not in the CV.
 Tools, software, platforms and technologies (e.g. Jira, Zendesk, Salesforce, Azure, ServiceNow, Excel) may appear
 in the tailored CV ONLY if the CV above literally names them — otherwise they go in "skill_gaps", never in the CV.
+Every sentence about her past must restate something the CV or profile really says. Never add a duty, outcome, scope or
+working method because the posting asks for it (e.g. "standardised processes across teams", "resolved valid disputes" or "improved
+accuracy" when the CV does not say so). One true bullet is better than two with an added claim.
 You may rephrase, reorder and emphasise real CV content and use the posting's vocabulary for things
 the candidate genuinely did. If a missing keyword is not supported by the CV, list it as a gap to learn,
 do not add it to the CV.
 
 Return ONLY a JSON object with these keys:
+"plan": your plan, written FIRST, an object with keys
+ "needs" (the 3-4 things this employer really needs, from the duties), "angle" (one sentence: how to present her for this role),
+ "proof" (list of 2-4 objects with keys "need" and "evidence": the real experience that proves it),
+ "leave_out" (list: real experiences or skills that do not help here), "letter_adds" (one sentence: what the letter says that
+ the CV does not), "gaps" (list: requirements she does not meet, and the honest way to handle each),
 "fit_summary": 2 sentences on why this is (or is not) a good fit,
 "stories_used": list of the achievement-bank ids the letter is built on (e.g. ["paypal-cases", "enova"]),
 "ats_score_estimate": integer 0-100 for how well the CV would pass an ATS for this posting after your edits,
@@ -55,13 +63,13 @@ Return ONLY a JSON object with these keys:
  "name", "headline", "contact" (one line: email | phone | city, country | LinkedIn | GitHub, from the CV),
  "summary" (3-4 lines with the posting's keywords the candidate truly has),
  "skills" (list of 3-5 strings, each "Group: skill, skill, skill", most relevant group first),
- "experience" (list of objects with keys "title", "company", "location", "dates", "bullets" (2-4 strings);
-   ALL real jobs/internships from the CV, most relevant first within reverse-chronological order, bullets rewritten
-   with the posting's vocabulary, action verb + result),
+ "experience" (list of objects with keys "title", "company", "location", "dates", "bullets" (1-4 strings, more for the
+   roles that prove the plan); the roles your plan chose; the FIRST one is the strongest proof in your plan, even if it is older. COPY title, company and dates exactly
+   from the CV, never merge two roles into one; only the bullets are rewritten, with the posting's vocabulary, action verb + result),
  "projects" (list of objects with keys "name", "bullets" — only if the CV has projects relevant to this posting, else []),
  "education" (list of objects with keys "degree", "school", "dates"; the in-progress engineering degree ONLY if the student rule allows it),
  "certifications" (list of strings, most relevant first), "languages" (list of strings),
-"cover_letter": a complete, specific, warm but professional cover letter (250-350 words) addressed to the {company} hiring team,
+"cover_letter": a complete, specific, warm but professional cover letter (250-350 words) that opens with "Dear {company} hiring team,",
  signed with the candidate's name from the CV, no placeholders like [Your Name] unless the CV has no name.
 """
 
@@ -70,7 +78,7 @@ def generate(job: Job, cv_text: str, cfg: dict) -> dict | None:
     """The apply kit, written from one of the 3 master CVs with the right letter strategy, then claim-checked:
     if the check finds invented numbers or employers, placeholders, studies on a job application, unconfirmed facts
     or generic phrases, the AI gets ONE retry with the exact list, and the better of the two is kept."""
-    from . import opportunity, profile, writing
+    from . import opportunity, profile, resume, writing
     if not llm.available():
         return None
     typ = opportunity.opp_type({"title": job.title, "kind": job.kind, "category": job.category, "description": job.description})
@@ -87,22 +95,40 @@ def generate(job: Job, cv_text: str, cfg: dict) -> dict | None:
     p = profile.load()
     source = "\n".join([cfg.get("profile", ""), cv_text, job.title, job.company or "", job.description])
     name = (p.get("identity") or {}).get("name", "")
+    bases = resume.base_cvs({}, p)
     terms = writing.pending_terms(profile.pending(p), cfg.get("profile", ""))
 
+    job_line = f"{job.title} at {job.company or 'n/a'}"
+    facts = cfg.get("profile", "") + "\n\nHER CV:\n" + cv_text[:12000]
+
     def checked(ai):
+        """(kit with her real history, rule problems, unsupported sentences or None if the fact check could not run)"""
+        if not isinstance(ai, dict):
+            raise llm.LLMUnavailable("the answer was not a kit")
         if not student:
             ai = scrub_studies(ai)
-        return ai, writing.check(ai, source, name, student, terms)
+        if isinstance(ai.get("ats_cv"), dict):
+            ai["ats_cv"] = resume.lock(ai["ats_cv"], bases, student)   # real employers, titles and dates only
+        return ai, writing.check(ai, source, name, student, terms), writing.fact_check(ai, facts, job_line)
+
+    def badness(got):
+        bad = got[2] or []
+        return writing.errors(got[1]) + sum(writing.removable(b) for b in bad), len(got[1]) + len(bad)
     try:
-        ai, issues = checked(llm.ask_json(prompt))
-        if issues:   # one retry with the exact problems; keep whichever has fewer errors
+        best = checked(llm.ask_json(prompt))
+        if best[1] or best[2]:   # one retry with the exact problems; keep whichever has fewer
+            found = best[1] + (best[2] or [])
             try:
-                ai2, issues2 = checked(llm.ask_json(prompt + writing.feedback(issues)))
-                if (writing.errors(issues2), len(issues2)) <= (writing.errors(issues), len(issues)):
-                    ai, issues = ai2, issues2
+                again = checked(llm.ask_json(prompt + writing.feedback(found)))
+                if (again[2] is not None or best[2] is None) and badness(again) <= badness(best):
+                    best = again
             except llm.LLMUnavailable:
                 pass
-        return writing.stamp(ai, issues, parts["master"]) if isinstance(ai, dict) else ai
+        ai, _, bad = best
+        ai = writing.strike(ai, bad or [], bases, student, parts["master"])   # whatever is still unsupported is taken out
+        ai.update(student_ok=student, fact_checked=bad is not None, struck=[b for b in bad or [] if writing.removable(b)],
+                  doubts=[b for b in bad or [] if not writing.removable(b)])
+        return writing.stamp(ai, writing.check(ai, source, name, student, terms), parts["master"])
     except llm.LLMUnavailable as ex:
         print(f"    AI writing skipped: {ex}")
         return None
@@ -118,7 +144,7 @@ CV_OPS = ("FINTECH & TECHNICAL OPERATIONS CV. Headline in this spirit (adapt to 
 CV_AI = ("AI & DATA CV. Headline in this spirit (adapt to the role): 'Computer Science Graduate | Applied AI & Machine "
          "Learning | Python, SQL, Predictive Analytics'. Lead with the Enova Robotics predictive-maintenance and TAV "
          "Airports LSTM forecasting work, Python / SQL / ML / LLM / RAG skills and projects; the PayPal operations "
-         "experience is one short entry (through Transcom). Do not present her as an experienced production LLM engineer.")
+         "experience stays short (through Transcom: two roles, one bullet each). Do not present her as an experienced production LLM engineer.")
 AI_CATEGORIES = ("🤖", "📊", "💻", "🔬", "🎓")
 
 

@@ -15,14 +15,16 @@ from __future__ import annotations
 
 import re
 
+from . import llm, profile, resume
 from .tailor import AI_CATEGORIES, CV_AI, CV_OPS, STUDY_RE
 
 CV_RESEARCH = ("RESEARCH & AI SAFETY CV. Headline in this spirit (adapt to the programme): 'Computer Science Graduate | "
-               "Applied Machine Learning | LLM Reliability & AI Safety'. Lead with research-style work: the TAV Airports "
+               "Applied Machine Learning | LLM Reliability & AI Safety'. Lead with the Wave research fellowship "
+               "(ContextShield: research question, method, what is still in progress), then the TAV Airports "
                "LSTM forecasting and the Enova Robotics predictive-maintenance work told as method -> data -> evaluation "
                "-> result, then her ML / LLM / RAG projects, certifications and academic record. The PayPal Europe "
-               "operations work (through Transcom) is one short entry showing rigour and responsibility. Never claim "
-               "publications, research positions, fellowships or awards that are not in the profile.")
+               "operations work (through Transcom) stays short (two roles, one bullet each), showing rigour and responsibility. Never claim "
+               "publications, results, research positions, fellowships or awards that are not in the profile.")
 
 MASTERS = {
     "ai": ("🤖 AI & Engineering", CV_AI),
@@ -53,14 +55,21 @@ STRATEGIES = {
                  "European clients), and her plan during and after the stay."),
 }
 
-WRITING_STEPS = ("HOW TO WRITE THE LETTER AND ANSWERS: 1) find the posting's 3 most important real requirements and, "
+PLAN = ("PLAN BEFORE YOU WRITE. Fill \"plan\" first, as a recruiter for this exact role would, then make the CV, the letter "
+        "and the answers follow it. Read the posting's duties, not only its title. Choose the few experiences that prove "
+        "its main needs and say what to leave out: the CV is an argument for this one job, not her whole life. Always keep "
+        "her most recent work (both PayPal roles, as two separate entries); an older internship that proves nothing here "
+        "can go. Where she falls short, say so in \"gaps\" and never hide it with a vague claim.")
+
+WRITING_STEPS = (PLAN + "\n{voice}\n" + "HOW TO WRITE THE LETTER AND ANSWERS: 1) find the posting's 3 most important real requirements and, "
                  "if the page states it, the organisation's mission; 2) pick the 3 stories from the ACHIEVEMENT BANK in "
                  "the profile that best prove them (list their ids in \"stories_used\"); 3) link each story to one "
                  "requirement with a concrete detail (what she did, with what, the result exactly as written); "
                  "4) every number, employer, date, tool and award must come from the profile or CV: if it is not "
-                 "there, leave it out; 5) never use these phrases or anything like them: {banned}.")
+                 "there, leave it out; 5) the letter must add what the CV cannot show (why this problem, how she worked, "
+                 "what she would do first) and never copy a CV bullet; 6) never use these phrases or anything like them: {banned}.")
 
-BANNED = ["thrilled to apply", "excited to apply", "i am writing to express my interest", "perfect fit", "ideal candidate",
+BANNED = ["thrilled to apply", "excited to apply", "i am writing to express", "strong interest in", "i am eager to", "results-driven", "highly motivated", "perfect fit", "ideal candidate",
           "esteemed organization", "esteemed organisation", "dynamic team", "fast-paced environment", "passionate about",
           "leverage my skills", "hit the ground running", "team player", "go-getter", "think outside the box",
           "i believe i would be a great", "unique opportunity", "i am confident that i", "valuable asset",
@@ -97,7 +106,25 @@ def prompt_parts(category: str, typ: str, title: str) -> dict:
     """What tailor.PROMPT's {cv_version}, {kind_note} and {writing_steps} are filled with."""
     m = master_for(category, typ, title)
     return {"master": m, "cv_version": MASTERS[m][1], "kind_note": "LETTER STRATEGY: " + STRATEGIES[strategy_for(typ, m, title)],
-            "writing_steps": WRITING_STEPS.format(banned="; ".join(f'"{b}"' for b in BANNED))}
+            "writing_steps": WRITING_STEPS.format(banned="; ".join(f'"{b}"' for b in BANNED), voice=voice())}
+
+
+VOICE_RULES = ["Short, concrete sentences with varied length. Name the real thing: the tool, the case, the number, the decision.",
+               "Calm confidence: say what she did and what she learned. No big adjectives about herself.",
+               "One honest personal reason for this role, taken from her real path. No artificial enthusiasm.",
+               "Simple international English. Never force personality into the CV: it shows through what is chosen."]
+
+
+def voice(p: dict | None = None) -> str:
+    """How her letters should sound: the `voice:` section of cv/profile.yaml (rules, and samples she wrote herself)."""
+    v = (profile.load() if p is None else p).get("voice") or {}
+    rules = v.get("rules") or VOICE_RULES
+    samples = [" ".join(str(s).split())[:900] for s in v.get("samples") or [] if str(s).strip()][:4]
+    out = "HER VOICE (letter and answers): " + " ".join(rules)
+    if samples:
+        out += (" Match the rhythm, vocabulary and tone of these texts she wrote herself. They are style examples only: "
+                "never take facts from them. " + " ".join(f'SAMPLE {i}: "{s}"' for i, s in enumerate(samples, 1)))
+    return out.replace("{", "(").replace("}", ")")
 
 
 # ---------------------------------------------------------------- claim checker
@@ -178,6 +205,8 @@ def check(ai: dict | None, source: str, name: str = "", student_ok: bool = True,
         company = str((e or {}).get("company", "")).split("(")[0].strip() if isinstance(e, dict) else ""
         if company and _norm(company) not in src and _norm(company.split()[0]) not in src.split():
             issues.append({"level": "error", "where": "CV", "what": company, "why": "employer not in your profile or CV"})
+    for g in resume.repeats(ai.get("cover_letter") if isinstance(ai.get("cover_letter"), str) else "", cv)[:3]:
+        add("warn", "Cover letter", g, "copied from your CV: the letter should add something new")
     if name:
         if cv and _norm(cv.get("name", "")) != _norm(name):
             issues.append({"level": "error", "where": "CV", "what": str(cv.get("name", "")), "why": f"name should be {name}"})
@@ -200,13 +229,14 @@ def feedback(issues: list[dict]) -> str:
     """The retry instruction: exactly what to fix."""
     lines = [f"- {i['where']}: \"{i['what']}\" ({i['why']})" for i in issues[:20]]
     return ("\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed "
-            "(remove anything not supported by the profile or CV, never replace it with something else invented):\n"
+            "(say only what the profile or CV says in its place, never replace it with something else invented, and keep the "
+            "letter's full length by telling more of the true stories):\n"
             + "\n".join(lines))
 
 
 def for_dashboard(pending: list[dict], confirmed_text: str) -> dict:
     """The same rules for the browser (the dashboard writes most kits)."""
-    return {"masters": {k: {"label": v[0], "text": v[1]} for k, v in MASTERS.items()},
+    return {"fact_prompt": FACT_PROMPT, "masters": {k: {"label": v[0], "text": v[1]} for k, v in MASTERS.items()},
             "strategies": STRATEGIES, "steps": prompt_parts("", "job", "")["writing_steps"], "banned": BANNED,
             "placeholder": PLACEHOLDER.pattern, "study": STUDY_RE.pattern,
             "pending_terms": pending_terms(pending, confirmed_text)}
@@ -216,4 +246,112 @@ def stamp(ai: dict, issues: list[dict], master: str) -> dict:
     ai["checks"] = issues
     ai["master"] = master
     ai["ready"] = errors(issues) == 0
+    return ai
+
+
+# ---------------------------------------------------------------- fact check
+FACT_PROMPT = """You are a strict fact checker for job applications. Below is everything that is TRUE about the candidate, then
+numbered sentences from her CV, letter and answers. List every sentence that claims something about HER PAST, her skills or her
+results that the true facts do not say.
+
+Unsupported means an added duty, outcome, number, cause, frequency, scope, tool, working method or level. For example the facts
+say "clarified processes" and the sentence says "ran regular workflow reviews"; the facts say "promoted" and the sentence gives a
+reason or a speed for the promotion; a reported figure is stated as proven fact; unfinished work is presented as finished; a
+finished job is described as current.
+
+Before listing a sentence, search ALL the facts for it, the skills, certifications and languages included: a listed skill (for
+example Docker or AWS) may be claimed as a skill or exposure, though not as work done for an employer unless a fact says so.
+
+Fine, never list: the same fact in other words or with fewer details; a fair summary of several facts; the plain meaning of a fact
+(investigating disputes means reviewing records; writing a working paper means doing research); simple arithmetic on dates; what she
+learned or values; motivation, opinions and interests; how her work relates to this job; what she would do in the new job; salary
+flexibility and availability; honest gaps; greetings; statements about the employer. When in doubt about wording, do not list it.
+When a concrete duty, result, number, tool or circumstance is added, list it.
+
+TRUE FACTS:
+{facts}
+
+THE JOB (its wishes are NOT facts about her): {job}
+
+SENTENCES:
+{items}
+
+Return ONLY a JSON object: "bad" is a list of objects with keys "id" (the number), "why" (max 15 words: what is not in the facts)
+and "level": "invented" when a recruiter who checked would find it untrue or find no basis for it (a concrete duty, result, number,
+employer, tool used at work, or circumstance the facts never mention), or "stretch" when it only words a real fact more strongly.
+An empty list is a good answer when everything is supported."""
+
+_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def _sentences(text) -> list[str]:
+    return [x.strip() for line in str(text or "").split("\n") for x in _SPLIT.split(line) if len(x.split()) > 3]
+
+
+def claims(ai: dict) -> list[dict]:
+    """Every sentence and bullet she would send, in a fixed order (same as claims() in extension/resume.js)."""
+    cv = ai.get("ats_cv") if isinstance(ai.get("ats_cv"), dict) else {}
+    out = [{"where": "CV summary", "what": x} for x in _sentences(cv.get("summary"))]
+    for k in ("experience", "projects"):
+        for e in cv.get(k) or []:
+            if isinstance(e, dict):
+                out += [{"where": f"CV · {e.get('company') or e.get('name') or ''}", "what": str(b)} for b in e.get("bullets") or []]
+    out += [{"where": "Cover letter", "what": x} for x in _sentences(ai.get("cover_letter"))]
+    for i, a in enumerate(ai.get("screening_answers") or []):
+        if isinstance(a, dict):
+            out += [{"where": f"Answer {i + 1}", "what": x} for x in _sentences(a.get("answer"))]
+    return out
+
+
+def fact_check(ai: dict, facts: str, job: str) -> list[dict] | None:
+    """Sentences her profile and CV don't support, or None when the AI was not available."""
+    items = claims(ai)
+    if not items:
+        return []
+    lines = "\n".join(f"{i}. [{c['where']}] {c['what']}" for i, c in enumerate(items, 1))
+    prompt = FACT_PROMPT.replace("{facts}", facts).replace("{job}", job).replace("{items}", lines)
+    try:
+        got = llm.ask_json(prompt, temperature=0.0)
+    except llm.LLMUnavailable:
+        return None
+    if not isinstance(got, dict) or not isinstance(got.get("bad"), list):
+        return None
+    out = []
+    for b in got["bad"]:
+        n = str(b.get("id", "")) if isinstance(b, dict) else ""
+        if n.isdigit() and 1 <= int(n) <= len(items):
+            out.append({**items[int(n) - 1], "why": str(b.get("why", ""))[:160],
+                        "level": "stretch" if b.get("level") == "stretch" else "invented"})
+    return out
+
+
+def removable(b: dict) -> bool:
+    """Inventions always go. Stretched wording goes from the CV (the profile's own words replace it); in a letter or an
+    answer it stays and is shown to her, because cutting it would leave a hole in the text."""
+    return b.get("level") != "stretch" or b["where"].startswith("CV")
+
+
+def strike(ai: dict, bad: list[dict], bases: dict, student_ok: bool, master: str = "") -> dict:
+    """Takes unsupported sentences out of what she would send. A role left without bullets gets the profile's own."""
+    gone = {b["what"] for b in bad if removable(b)}
+    if not gone:
+        return ai
+
+    def clean(text) -> str:
+        text = str(text or "")
+        for g in gone:
+            text = text.replace(g, "")
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(" ".join(x.split()) for x in text.split("\n"))).strip()
+    ai = {**ai, "cover_letter": clean(ai.get("cover_letter"))}
+    ai["screening_answers"] = [{**a, "answer": clean(a.get("answer"))} for a in ai.get("screening_answers") or [] if isinstance(a, dict)]
+    ai["screening_answers"] = [a for a in ai["screening_answers"] if a["answer"]]
+    cv = ai.get("ats_cv")
+    if isinstance(cv, dict):
+        cv = {**cv, "summary": clean(cv.get("summary"))}
+        if len(cv["summary"].split()) < 15:   # too little left: the master CV's own summary
+            cv["summary"] = str((bases.get(master) or {}).get("summary") or cv["summary"])
+        for k in ("experience", "projects"):
+            cv[k] = [{**e, "bullets": [b for b in e.get("bullets") or [] if str(b) not in gone]} for e in cv.get(k) or [] if isinstance(e, dict)]
+        cv["projects"] = [e for e in cv["projects"] if e["bullets"]]
+        ai["ats_cv"] = resume.lock(cv, bases, student_ok)
     return ai

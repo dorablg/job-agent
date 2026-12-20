@@ -175,7 +175,7 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
     return !!(ai && ai.ats_cv && typeof ai.ats_cv === "object" && (!v || ai.profile_v === v));
   }
   function cvFor(D, listing, page) {
-    if (kitFresh(D, listing)) return listing.ai.ats_cv;
+    if (kitFresh(D, listing)) return FLOUS_RESUME.lockCv(listing.ai.ats_cv, D.base_cvs, listing.ai.student_ok === true);
     const r = listing || { title: (page && page.title) || "" };
     const base = (D.base_cvs || {})[masterFor(r)] || Object.values(D.base_cvs || {})[0];
     if (base) return base;
@@ -216,6 +216,7 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
       const company = e && typeof e === "object" ? String(e.company || "").split("(")[0].trim() : "";
       if (company && !srcN.includes(wNorm(company)) && !srcN.split(" ").includes(wNorm(company.split(" ")[0]))) add("error", "CV", company, "employer not in your profile or CV");
     }
+    for (const g of FLOUS_RESUME.repeats(letter, cv).slice(0, 3)) add("warn", "Cover letter", g, "copied from the CV: the letter should add something new");
     if (name && cv && cv.name && wNorm(cv.name) !== wNorm(name)) add("error", "CV", cv.name, `name should be ${name}`);
     return issues;
   }
@@ -236,22 +237,28 @@ Return ONLY JSON: {"answers": [{"id": "<field id>", "value": "<text, or the exac
       .replaceAll("{company}", r.company || page.host).replace("{location}", r.location || "n/a").replace("{mode}", r.mode || "")
       .replace("{desc}", desc).replace("{matched}", (r.matched || []).join(", ") || "none").replace("{missing}", (r.missing || []).join(", ") || "none");
     if (!prompt.trim()) return null;
+    const facts = `${D.profile || ""}\n\nHER CV:\n${(D.cv || "").slice(0, 12000)}`, badness = g => kitErrors(g[1]) + (g[2] || []).filter(FLOUS_RESUME.removable).length;
     const write = async extra => {
       const kit = await ask(D.gemini_key, prompt + extra);
       if (!kit || !kit.ats_cv) return null;
       if (!studentOk && Array.isArray(kit.ats_cv.education))   // jobs: never show studies in progress
         kit.ats_cv.education = kit.ats_cv.education.filter(e => !/polytech|engineering degree|in progress|ongoing|expected/i.test(JSON.stringify(e)));
-      return [kit, kitCheck(D, r, kit, studentOk)];
+      kit.ats_cv = FLOUS_RESUME.lockCv(kit.ats_cv, D.base_cvs, studentOk);   // real employers, titles and dates only
+      return [kit, kitCheck(D, r, kit, studentOk), await FLOUS_RESUME.factCheck(kit, Wr.fact_prompt, facts, `${r.title} at ${r.company || "n/a"}`, t => ask(D.gemini_key, t))];
     };
     let got = await write("");
-    if (got && got[1].length) {   // the claim check found something: one retry with the exact list, keep the better one
-      const fix = "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (remove anything not supported by the profile or CV, never replace it with something else invented):\n"
-        + got[1].slice(0, 20).map(i => `- ${i.where}: "${i.what}" (${i.why})`).join("\n");
+    if (got && (got[1].length || (got[2] || []).length)) {   // the claim check found something: one retry with the exact list, keep the better one
+      const fix = "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (say only what the profile or CV says in its place, never replace it with something else invented, and keep the letter's full length by telling more of the true stories):\n"
+        + [...got[1], ...(got[2] || [])].slice(0, 20).map(i => `- ${i.where}: "${i.what}" (${i.why})`).join("\n");
       const again = await write(fix).catch(() => null);
-      if (again && kitErrors(again[1]) <= kitErrors(got[1])) got = again;
+      if (again && (again[2] || !got[2]) && badness(again) <= badness(got)) got = again;
     }
-    if (!got || kitErrors(got[1])) return null;   // never attach a CV that invents things: use the master CV instead
-    return Object.assign(got[0], { checks: got[1], master, ready: true, profile_v: (D.living_profile || {}).version || "" });
+    if (!got) return null;
+    const bad = got[2];
+    got[0] = FLOUS_RESUME.strike(got[0], bad, D.base_cvs, studentOk, master);   // whatever is still unsupported is taken out
+    got[1] = kitCheck(D, r, got[0], studentOk);
+    if (kitErrors(got[1])) return null;   // never attach a CV that invents things: use the master CV instead
+    return Object.assign(got[0], { checks: got[1], master, student_ok: studentOk, fact_checked: !!bad, struck: (bad || []).filter(FLOUS_RESUME.removable), doubts: (bad || []).filter(b => !FLOUS_RESUME.removable(b)), ready: true, profile_v: (D.living_profile || {}).version || "" });
   }
 
   return { DASHBOARD, loadDashboard, fetchBlob, deriveKey, decryptBlob, matchListing, buildPrompt, ask, cvFor, cvPdf, letterPdf,

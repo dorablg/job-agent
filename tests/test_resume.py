@@ -94,3 +94,51 @@ def test_entries_for_each_master_cv_and_the_form_history():
     assert h["work"][0]["company"] == "PayPal Europe (through Transcom)" and h["work"][0]["current"] is True
     assert h["work"][1]["start"] == "2025-02" and h["work"][1]["end"] == "2025-06"
     assert h["education"][0]["in_progress"] is True and "TensorFlow" in h["skills"]
+
+
+ROLES = [{"title": "AI Research Fellow", "company": "Wave Winter Research Fellowship (Wave Research)", "dates": "Nov 2026 – Present", "bullets": ["Base wave."]},
+         {"title": "Team Mentor, PayPal EU Market", "company": "PayPal (through Transcom)", "dates": "Feb 2026 – Sep 2026", "bullets": ["Base mentor."]},
+         {"title": "PayPal Account Specialist, MEA Market", "company": "PayPal (through Transcom)", "dates": "Sep 2025 – Jan 2026", "bullets": ["Base cases."]},
+         {"title": "AI Intern, Time-Series Forecasting", "company": "TAV Airports", "dates": "Jun 2024 – Aug 2024", "bullets": ["Base tav."]}]
+BSC = {"degree": "BSc in Computer Science", "school": "ISIMa"}
+BASES = {"ai": {"experience": ROLES, "education": [BSC]},
+         "research": {"experience": ROLES, "education": [{"degree": "Engineer's Degree (in progress)", "school": "EPS"}, BSC]}}
+
+
+def _cv(*entries):
+    return {"name": "D", "experience": [dict(zip(("title", "company", "dates", "bullets"), e, strict=True)) for e in entries],
+            "education": [{"degree": "Invented MSc"}]}
+
+
+LOCK_CASES = [
+    # (what the AI wrote, student?, expected roles and bullets)
+    (_cv(("Data Analytics Intern", "TAV Airports", "2023 - 2024", ["Forecast demand."])), False,
+     [("AI Intern, Time-Series Forecasting", "Jun 2024 – Aug 2024", ["Forecast demand."])]),
+    (_cv(("Account Specialist & Team Mentor", "Transcom for PayPal", "Sep 2025 – Sep 2026", ["Did both."])), False,
+     [("Team Mentor, PayPal EU Market", "Feb 2026 – Sep 2026", ["Base mentor."]),
+      ("PayPal Account Specialist, MEA Market", "Sep 2025 – Jan 2026", ["Base cases."])]),
+    (_cv(("Team Mentor", "PayPal Europe — Transcom", "Feb 2026 - Sep 2026", ["Mentored."]), ("CEO", "Google", "2020", ["Ran it."])), True,
+     [("Team Mentor, PayPal EU Market", "Feb 2026 – Sep 2026", ["Mentored."]),
+      ("PayPal Account Specialist, MEA Market", "Sep 2025 – Jan 2026", ["Base cases."])]),
+]
+
+
+@pytest.mark.parametrize(("cv", "student", "want"), LOCK_CASES)
+def test_history_is_locked_the_same_way_in_python_and_the_browser(cv, student, want):
+    got = resume.lock(cv, BASES, student)
+    shown = [(e["title"], e["dates"], e["bullets"]) for e in got["experience"]]
+    assert shown[:len(want)] == want
+    assert {"Wave Winter Research Fellowship (Wave Research)", "PayPal (through Transcom)"} <= {e["company"] for e in got["experience"]}   # no gap
+    assert len(got["education"]) == (2 if student else 1) and "Invented" not in json.dumps(got)
+    assert resume.lock(got, BASES, student) == got                     # running it again changes nothing
+    if NODE:
+        js = (f"const R=require({json.dumps(str(ROOT / 'extension' / 'resume.js'))});"
+              f"process.stdout.write(JSON.stringify(R.lockCv({json.dumps(cv)},{json.dumps(BASES)},{json.dumps(student)})))")
+        r = subprocess.run([NODE, "-e", js], capture_output=True, text=True, encoding="utf-8", check=True)
+        assert json.loads(r.stdout) == got
+
+
+def test_letter_that_copies_the_cv_is_noticed():
+    cv = {"experience": [{"bullets": ["Investigated disputes, account limitations and transaction issues through transaction histories."]}]}
+    assert resume.repeats("I investigated disputes, account limitations and transaction issues through transaction histories.", cv)
+    assert resume.repeats("Disputes taught me to read a history before judging it.", cv) == []

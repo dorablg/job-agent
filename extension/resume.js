@@ -337,6 +337,101 @@ var FLOUS_RESUME = (() => {
   }
   const toBytes = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 
-  return { cvPdf, letterPdf, toBytes, codes, width };
+  /* ---------- locked history (same rules as lock() and repeats() in agent/resume.py) ---------- */
+  const words = s => String(s || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+  const GENERIC = new Set("the and for through via of in ai intern internship research fellowship winter web development robotics airports europe eu mea market inc ltd".split(" "));
+  const key = s => new Set(words(s).filter(w => !GENERIC.has(w)));
+  const meet = (a, b) => [...a].some(x => b.has(x));
+  const MON = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  function when(p) {
+    p = p.trim();
+    const m = p.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/), i = m ? MON.indexOf(m[1].toLowerCase()) : -1;
+    return i >= 0 ? `${m[2]}-${String(i + 1).padStart(2, "0")}` : /^\d{4}$/.test(p) ? p : "";
+  }
+  function span(d) {
+    const [a, b = ""] = String(d || "").trim().split(/\s*[–—]\s*|\s+-\s+/), cur = /^(present|now|ongoing)/i.test(b.trim());
+    return `${when(a)}|${cur ? "now" : when(b)}`;
+  }
+  function rolesOf(entry, real) {
+    const mine = key(entry.company), same = real.map((_, i) => i).filter(i => meet(mine, key(real[i].company)));
+    if (same.length < 2) return same;
+    const exact = same.filter(i => span(entry.dates) === span(real[i].dates)), title = key(entry.title);
+    const named = same.filter(i => {
+      const others = new Set(same.filter(j => j !== i).flatMap(j => words(real[j].title)));
+      return [...key(real[i].title)].some(w => !others.has(w) && title.has(w));
+    });
+    if (named.length > 1 || (exact.length === 1 && named.length && named[0] !== exact[0])) return same;
+    return exact.length === 1 ? exact : same;
+  }
+  function lockCv(cv, bases, studentOk) {
+    const all = Object.values(bases || {}), real = [];
+    for (const b of all) for (const e of b.experience || []) if (!real.some(x => x.title === e.title && x.company === e.company)) real.push(e);
+    if (!cv || typeof cv !== "object" || !real.length) return cv;
+    let order = []; const bullets = {};
+    for (const e of Array.isArray(cv.experience) ? cv.experience : []) {
+      if (!e || typeof e !== "object") continue;
+      const got = rolesOf(e, real);
+      for (const i of got) if (!order.includes(i)) { order.push(i); bullets[i] = []; }
+      if (got.length === 1) bullets[got[0]].push(...[].concat(e.bullets || []).map(String).filter(b => b.trim()));
+    }
+    if (!order.length) order = real.map((_, i) => i);
+    const recent = [...new Set(real.map(e => e.company))].slice(0, 2);   // the two latest employers are never left out: no gaps
+    real.forEach((e, i) => { if (recent.includes(e.company) && !order.includes(i)) order.push(i); });
+    const final = [];
+    for (const i of order) if (!final.includes(i)) real.forEach((r, j) => { if (r.company === real[i].company) final.push(j); });
+    const edu = ((studentOk ? bases.research : bases.ai) || all[0]).education || [];
+    return Object.assign({}, cv, {
+      experience: final.map(i => Object.assign({}, real[i], { bullets: (bullets[i] || []).length ? bullets[i] : [...(real[i].bullets || [])] })),
+      education: edu.length ? edu.map(e => Object.assign({}, e)) : cv.education || [] });
+  }
+  function repeats(letter, cv, n = 8) {
+    const w = words(letter), grams = new Set(), out = [];
+    for (const k of ["experience", "projects"]) for (const e of (cv && Array.isArray(cv[k]) ? cv[k] : [])) for (const b of [].concat((e && e.bullets) || [])) {
+      const x = words(b);
+      for (let i = 0; i + n <= x.length; i++) grams.add(x.slice(i, i + n).join(" "));
+    }
+    for (let i = 0; i + n <= w.length;) { const g = w.slice(i, i + n).join(" "); if (grams.has(g)) { out.push(g); i += n; } else i++; }
+    return out;
+  }
+
+  /* ---------- fact check (same rules as claims(), fact_check() and strike() in agent/writing.py) ---------- */
+  const sentences = t => String(t || "").split("\n").flatMap(x => x.split(/(?<=[.!?])\s+/)).map(x => x.trim()).filter(x => x.split(/\s+/).length > 3);
+  const arr = v => Array.isArray(v) ? v : [];
+  const objs = v => arr(v).filter(x => x && typeof x === "object");
+  function claims(ai) {
+    const cv = (ai && ai.ats_cv) || {}, out = sentences(cv.summary).map(what => ({ where: "CV summary", what }));
+    for (const k of ["experience", "projects"]) for (const e of objs(cv[k])) for (const b of arr(e.bullets)) out.push({ where: `CV · ${e.company || e.name || ""}`, what: String(b) });
+    sentences(ai.cover_letter).forEach(what => out.push({ where: "Cover letter", what }));
+    arr(ai.screening_answers).forEach((a, i) => { if (a && typeof a === "object") sentences(a.answer).forEach(what => out.push({ where: `Answer ${i + 1}`, what })); });
+    return out;
+  }
+  /* askJson(prompt) -> object. Returns the unsupported sentences, or null when the check could not run */
+  async function factCheck(ai, promptText, facts, job, askJson) {
+    const items = claims(ai); if (!promptText) return null; if (!items.length) return [];
+    const fill = { facts, job, items: items.map((c, i) => `${i + 1}. [${c.where}] ${c.what}`).join("\n") };
+    try {
+      const got = await askJson(promptText.replace(/\{(facts|job|items)\}/g, (_, k) => fill[k]));
+      if (!got || !Array.isArray(got.bad)) return null;
+      return got.bad.filter(b => b && items[+b.id - 1]).map(b => ({ ...items[+b.id - 1], why: String(b.why || "").slice(0, 160), level: b.level === "stretch" ? "stretch" : "invented" }));
+    } catch (e) { return null; }
+  }
+  const removable = b => b.level !== "stretch" || b.where.startsWith("CV");   // stretched wording in a letter is kept and shown
+  function strike(ai, bad, bases, studentOk, master) {
+    const gone = new Set((bad || []).filter(removable).map(b => b.what));
+    if (!gone.size) return ai;
+    const clean = t => { t = String(t || ""); for (const g of gone) t = t.split(g).join(""); return t.split("\n").map(x => x.trim().split(/\s+/).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim(); };
+    const out = Object.assign({}, ai, { cover_letter: clean(ai.cover_letter),
+      screening_answers: objs(ai.screening_answers).map(a => Object.assign({}, a, { answer: clean(a.answer) })).filter(a => a.answer) });
+    if (ai.ats_cv && typeof ai.ats_cv === "object") {
+      const cv = Object.assign({}, ai.ats_cv, { summary: clean(ai.ats_cv.summary) });
+      if (words(cv.summary).length < 15) cv.summary = String((bases[master] || {}).summary || cv.summary);
+      for (const k of ["experience", "projects"]) cv[k] = objs(cv[k]).map(e => Object.assign({}, e, { bullets: arr(e.bullets).filter(b => !gone.has(String(b))) }));
+      cv.projects = cv.projects.filter(e => e.bullets.length);
+      out.ats_cv = lockCv(cv, bases, studentOk);
+    }
+    return out;
+  }
+
+  return { cvPdf, letterPdf, toBytes, codes, width, lockCv, repeats, claims, factCheck, strike, removable };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = FLOUS_RESUME;

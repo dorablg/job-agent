@@ -377,6 +377,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .sres{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
 .sact{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.shead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 @media (max-width:640px){.sres{flex-direction:column}.sact{flex-direction:row;flex-wrap:wrap}}
+.tk-res{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px}.tk-res th,.tk-res td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}.tk-res th{font-weight:600;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -593,10 +594,18 @@ autoUnlock();
 
 /* ---------- tracking ---------- */
 const st = id => (track[id] && track[id].status) || "new";
+/* what went out with an application, kept for the results table. An email alone can't tell us which CV was used. */
+function sentWith(id, by){
+  const r = (D && D.listings || []).find(x => x.id === id); if(!r) return {};
+  const kit = r.ai && r.ai.ats_cv, unknown = by === "Gmail";
+  return {family: (r.check||{}).family || "", type: typeOf(r), cv: unknown ? "" : (kit && r.ai.master) || masterFor(r),
+    tailored: !unknown && !!kit, profile_v: unknown ? "" : (kit ? r.ai.profile_v : (D.living_profile||{}).version) || ""};
+}
 function setStatus(id, s, by){
   const t = track[id] = track[id] || {};
   if(t.status === s) return;
   t.status = s; t[s+"_at"] = new Date().toISOString();
+  if(s === "applied") t.sent = sentWith(id, by);
   (t.history = t.history || []).push({s, at:t[s+"_at"], by: by||"you"});
   touch(id); store("track", track);
 }
@@ -1085,6 +1094,7 @@ function kitCheck(r, ai, letter, cv, studentOk){
     const company = e && typeof e === "object" ? String(e.company || "").split("(")[0].trim() : "";
     if(company && !srcN.includes(wNorm(company)) && !srcN.split(" ").includes(wNorm(company.split(" ")[0]))) add("error", "CV", company, "employer not in your profile or CV");
   }
+  for(const g of FLOUS_RESUME.repeats(letter, cv).slice(0, 3)) add("warn", "Cover letter", g, "copied from your CV: the letter should add something new");
   if(name){
     if(cv && cv.name && wNorm(cv.name) !== wNorm(name)) add("error", "CV", cv.name, `name should be ${name}`);
     if(letter && letter.trim() && !letter.toLowerCase().includes(name.split(" ")[0].toLowerCase())) add("warn", "Cover letter", "signature", `not signed ${name}`);
@@ -1094,7 +1104,7 @@ function kitCheck(r, ai, letter, cv, studentOk){
 }
 const kitErrors = issues => issues.filter(i => i.level === "error").length;
 function kitFeedback(issues){
-  return "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (remove anything not supported by the profile or CV, never replace it with something else invented):\n"
+  return "\n\nYOUR PREVIOUS ANSWER FAILED THE CLAIM CHECK. Return the full JSON again with these fixed (say only what the profile or CV says in its place, never replace it with something else invented, and keep the letter's full length by telling more of the true stories):\n"
     + issues.slice(0, 20).map(i => `- ${i.where}: "${i.what}" (${i.why})`).join("\n");
 }
 function studentOkFor(r, studentRule){ return studentRule !== D.student_no; }
@@ -1107,14 +1117,27 @@ function checkHTML(r){
   return `<div class="sec" style="border-color:${err ? "#ef4444" : issues.length ? "#f59e0b" : "#22c55e"}">
     <h3 style="margin:0 0 6px">${err ? `⛔ Final check: ${err} thing${err > 1 ? "s" : ""} to fix before sending` : issues.length ? "🟡 Final check: ready, with a few things to look at" : "✅ Final check: ready to send"}</h3>
     <p class="muted" style="font-size:12.5px;margin:0 0 6px">Every number, employer and name is checked against your profile, your CV and the posting. ${M ? `Written from your <b>${esc(M.label)}</b> CV` : ""}${list(r.ai.stories_used).length ? ` · stories: ${esc(list(r.ai.stories_used).join(", "))}` : ""}.</p>
+    ${r.ai.fact_checked ? `<div class="req"><span>✅</span><div><b>Facts checked against your profile</b>${list(r.ai.struck).length ? `<small>Taken out because your profile doesn't say it: ${r.ai.struck.map(x => `“${esc(x.what)}”`).join(" ")}</small>` : ""}</div></div>`
+        + (Array.isArray(r.ai.doubts) ? r.ai.doubts : []).filter(x => (letter + " " + (r.ai.screening_answers || []).map(a => a && a.answer).join(" ")).includes(x.what)).map(x => `<div class="req"><span>🟡</span><div><b>${esc(x.where)}: worded strongly, is it true for you?</b><small>“${esc(x.what)}” ${esc(x.why)}</small></div></div>`).join("")
+      : `<div class="req"><span>🟡</span><div><b>Not fact-checked yet</b><small>Read it closely, or press Regenerate to write and check it again.</small></div></div>`}
     ${issues.map(i => `<div class="req"><span>${i.level === "error" ? "⛔" : "🟡"}</span><div><b>${esc(i.where)}</b>: “${esc(i.what)}”<small>${esc(i.why)}</small></div></div>`).join("")}</div>`;
+}
+/* why this version of you: what the AI decided before writing (agent/writing.py, PLAN) */
+function planHTML(ai){
+  const p = ai && ai.plan; if(!p || typeof p !== "object") return "";
+  const line = (icon, title, body) => body ? `<div class="req"><span>${icon}</span><div><b>${title}</b><small>${body}</small></div></div>` : "";
+  const txt = v => list(v).map(x => esc(typeof x === "object" && x ? Object.values(x).join(": ") : x)).join("<br>");
+  return `<details class="sec" open><summary style="cursor:pointer"><b>🧭 The plan for this application</b></summary>
+    ${line("🎯", "What they need", txt(p.needs))}${line("🧩", "How to present you", esc(p.angle || ""))}
+    ${line("✅", "Your proof", (Array.isArray(p.proof) ? p.proof : []).map(x => x && typeof x === "object" ? `${esc(x.need || "")}: ${esc(x.evidence || "")}` : esc(x)).join("<br>"))}
+    ${line("✂️", "Left out on purpose", txt(p.leave_out))}${line("💌", "What the letter adds", esc(p.letter_adds || ""))}${line("⚠️", "Gaps, and how to handle them", txt(p.gaps))}</details>`;
 }
 function tabKit(r){
   const ai = r.ai || {}, t = track[r.id] || {};
   const letter = t.letter ?? ai.cover_letter ?? "";
   const qa = Array.isArray(ai.screening_answers) ? ai.screening_answers : [];
   const stale = ai.profile_v && (D.living_profile||{}).version && ai.profile_v !== D.living_profile.version;
-  return `${!r.ai?genHint(r):""}${stale?`<div class="sec" style="border-color:#f59e0b"><b>🔄 Written from an older version of your profile.</b> <span class="muted">Regenerate the kit to use your latest facts.</span></div>`:""}<div id="kitcheck">${checkHTML(r)}</div><div class="sec"><div class="steps">
+  return `${!r.ai?genHint(r):""}${stale?`<div class="sec" style="border-color:#f59e0b"><b>🔄 Written from an older version of your profile.</b> <span class="muted">Regenerate the kit to use your latest facts.</span></div>`:""}<div id="kitcheck">${checkHTML(r)}</div>${planHTML(r.ai)}<div class="sec"><div class="steps">
     <div class="step"><div><h4>Download your ATS CV for this job</h4>
       ${ai.ats_cv?`<button class="btn small" data-a="pdf">⬇ PDF (best for ATS)</button> <button class="btn small" data-a="word">⬇ Word</button> <button class="btn small ghost" data-a="tabcv">Preview</button>`:`<span class="muted">Generate the apply kit first.</span>`}</div></div>
     <div class="step"><div><h4>Check the cover letter <span class="muted" style="font-weight:400">(edits are saved)</span></h4>
@@ -1161,7 +1184,7 @@ function pdfDownload(name, b64){ download(name, FLOUS_RESUME.toBytes(b64), "appl
 /* ---------- ATS CV: edited copy, live ATS check, keyword verification ---------- */
 let cvMode = "preview";
 const clone = o => JSON.parse(JSON.stringify(o));
-function cvOf(r){ const t = track[r.id]; return (t && t.cv) || ((r.ai||{}).ats_cv ? clone(r.ai.ats_cv) : null); }
+function cvOf(r){ const t = track[r.id]; return (t && t.cv) || ((r.ai||{}).ats_cv ? FLOUS_RESUME.lockCv(clone(r.ai.ats_cv), D.base_cvs, r.ai.student_ok === true) : null); }
 function saveCv(r, c){ setField(r.id, "cv", c); }
 const kwRe = k => new RegExp("(?<![a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "s?(?![a-z0-9])", "i");
 const has = (k, text) => kwRe(k).test(text);
@@ -1374,30 +1397,38 @@ async function generate(r, btn){
     .replace("{matched}", (r.matched||[]).join(", ")||"none").replace("{missing}", (r.missing||[]).join(", ")||"none");
   let err = "";
   const studentOk = studentOkFor(r, studentRule);
-  const write = async extra => {
+  const askAI = async (text, temperature) => {
     for(const m of MODELS){
       try{
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {method:"POST",
           headers:{"Content-Type":"application/json","x-goog-api-key":D.gemini_key},
-          body: JSON.stringify({contents:[{parts:[{text:prompt + extra}]}], generationConfig:{temperature:.6, responseMimeType:"application/json"}})});
+          body: JSON.stringify({contents:[{parts:[{text}]}], generationConfig:{temperature, responseMimeType:"application/json"}})});
         if(!res.ok){ err = `${m}: HTTP ${res.status}`; if([400,404,429,500,503].includes(res.status)) continue; return null; }
         const j = await res.json();
-        const ai = JSON.parse(j.candidates[0].content.parts.map(p => p.text||"").join("").replace(/^```(json)?|```$/gm,"").trim());
-        if(!studentOk && ai.ats_cv && Array.isArray(ai.ats_cv.education))  // jobs: never show studies in progress
-          ai.ats_cv.education = ai.ats_cv.education.filter(e => !/polytech|engineering degree|in progress|ongoing|expected/i.test(JSON.stringify(e)));
-        return [ai, kitCheck(r, ai, ai.cover_letter || "", ai.ats_cv || null, studentOk)];
+        return JSON.parse(j.candidates[0].content.parts.map(p => p.text||"").join("").replace(/^```(json)?|```$/gm,"").trim());
       }catch(e){ err = String(e); }
     }
     return null;
   };
-  let got = await write("");
-  if(got && got[1].length){   // the claim check found something: one retry with the exact list, keep the better one
+  const facts = `${D.profile}\n\nHER CV:\n${D.cv}`, jobLine = `${r.title} at ${r.company || "n/a"}`;
+  const write = async extra => {   // [kit with your real history, rule problems, unsupported sentences or null]
+    const ai = await askAI(prompt + extra, .6);
+    if(!ai || typeof ai !== "object") return null;
+    if(ai.ats_cv) ai.ats_cv = FLOUS_RESUME.lockCv(ai.ats_cv, D.base_cvs, studentOk);   // real employers, titles and dates only
     btn.textContent = "✨ Checking every claim…";
-    const again = await write(kitFeedback(got[1]));
-    if(again && (kitErrors(again[1]) < kitErrors(got[1]) || (kitErrors(again[1]) === kitErrors(got[1]) && again[1].length <= got[1].length))) got = again;
+    return [ai, kitCheck(r, ai, ai.cover_letter || "", ai.ats_cv || null, studentOk), await FLOUS_RESUME.factCheck(ai, Wr.fact_prompt, facts, jobLine, t => askAI(t, 0))];
+  };
+  const badness = g => kitErrors(g[1]) + (g[2] || []).filter(FLOUS_RESUME.removable).length;
+  let got = await write("");
+  if(got && (got[1].length || (got[2] || []).length)){   // something is wrong: one retry with the exact list, keep the better one
+    btn.textContent = "✨ Fixing what isn't in your profile…";
+    const again = await write(kitFeedback([...got[1], ...(got[2] || [])]));
+    if(again && (again[2] || !got[2]) && (badness(again) < badness(got) || (badness(again) === badness(got) && again[1].length <= got[1].length))) got = again;
   }
   if(got){
-    r.ai = Object.assign(got[0], {checks: got[1], master, student_ok: studentOk, ready: !kitErrors(got[1]), profile_v: (D.living_profile || {}).version || ""});
+    const kit = FLOUS_RESUME.strike(got[0], got[2], D.base_cvs, studentOk, master);   // whatever is still unsupported is taken out
+    const checks = kitCheck(r, kit, kit.cover_letter || "", kit.ats_cv || null, studentOk);
+    r.ai = Object.assign(kit, {checks, master, student_ok: studentOk, fact_checked: !!got[2], struck: (got[2] || []).filter(FLOUS_RESUME.removable), doubts: (got[2] || []).filter(b => !FLOUS_RESUME.removable(b)), ready: !kitErrors(checks), profile_v: (D.living_profile || {}).version || ""});
     if(r.ai.deadline && !r.deadline) r.deadline = r.ai.deadline.slice(0,10);
     const cache = store("aiCache2") || {}; cache[r.id] = r.ai; store("aiCache2", cache);
     if(track[r.id]) { delete track[r.id].letter; delete track[r.id].cv; delete track[r.id].kwOk; store("track", track); }
@@ -1718,6 +1749,43 @@ function unifiedApps(){
   return apps;
 }
 
+/* ---------- what works: results by kind of job and by CV (jobs and internships only) ---------- */
+const FAMILY = {fintech_ops:"💳 Fintech operations", tech_support:"🛠 Technical support", customer_success:"🤝 Customer success", business_ops:"📋 Business operations",
+  product_ops:"📦 Product operations", qa:"🔎 QA & testing", data:"📊 Data", ai:"🤖 AI & machine learning", ai_training:"🏷 AI training", software:"💻 Software", research:"🔬 Research"};
+const FAMILY_RX = [["ai_training",/annotat|ai train|evaluator|rater|labell?ing|linguist/i],["fintech_ops",/fintech|payment|fraud|kyc|aml|dispute|risk|compliance/i],["qa",/\bqa\b|quality|tester/i],
+  ["tech_support",/support|help ?desk/i],["customer_success",/customer|onboarding/i],["research",/research/i],["data",/data|analyst|\bbi\b/i],["ai",/\bai\b|\bml\b|machine learning|\bllm/i],
+  ["software",/software|developer|engineer|full.?stack|backend|frontend/i],["business_ops",/operations|coordinator|assistant/i]];
+const MIN_SAMPLE = 10;
+function familyOf(a){
+  const t = (a.listing && track[a.listing] || {}).sent || {}, r = a.listing && L().find(x => x.id === a.listing);
+  return t.family || ((r && r.check) || {}).family || (FAMILY_RX.find(([, rx]) => rx.test(a.role || "")) || [""])[0];
+}
+const hadReply = a => a.events.some(e => e.type !== "confirmation") || ["assessment","interview","offer","rejected"].includes(a.status);
+const gotFurther = a => ["assessment","interview","offer"].includes(a.status) || a.events.some(e => ["assessment","interview","offer"].includes(e.type))
+  || ((track[a.listing] || {}).history || []).some(h => ["assessment","interview","offer"].includes(h.s));
+/* 95% Wilson range: how far the true rate could be from what a small number of applications shows */
+function likely(k, n){
+  const z = 1.96, p = k / n, d = 1 + z*z/n, c = (p + z*z/(2*n)) / d, h = z * Math.sqrt(p*(1-p)/n + z*z/(4*n*n)) / d;
+  return [Math.max(0, Math.round(100*(c-h))), Math.min(100, Math.round(100*(c+h)))];
+}
+function resultsHTML(sent){
+  const jobs = sent.filter(a => ["job","internship"].includes(a.type)), other = sent.length - jobs.length;
+  if(!jobs.length) return "";
+  const M = (D.writing || {}).masters || {};
+  const table = (title, keyOf, nameOf) => {
+    const g = {};
+    for(const a of jobs){ const k = keyOf(a) || ""; const x = g[k] = g[k] || {n:0, r:0, f:0}; x.n++; x.r += hadReply(a); x.f += gotFurther(a); }
+    const rows = Object.entries(g).sort((a,b) => (!a[0]) - (!b[0]) || b[1].n - a[1].n).map(([k, x]) => {
+      const [lo, hi] = likely(x.f, x.n);
+      return `<tr><td>${esc(nameOf(k))}</td><td>${x.n}</td><td>${x.r}</td><td>${x.f}</td><td>${!k ? "" : x.n < MIN_SAMPLE ? `<span class="muted">Not enough data yet</span>` : `<b>${Math.round(100*x.f/x.n)}%</b> <span class="muted">(likely ${lo}–${hi}%)</span>`}</td></tr>`; }).join("");
+    return `<div style="overflow-x:auto"><table class="tk-res"><thead><tr><th>${title}</th><th>Sent</th><th>Replies</th><th>Test / interview</th><th>Success rate</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  };
+  return `<div class="tk-card" style="margin-top:12px"><h3>🧪 What works</h3>
+    <p class="muted" style="margin:-4px 0 8px;font-size:12.5px">Jobs and internships only${other ? ` (${other} scholarship, fellowship or event application${other > 1 ? "s" : ""} not counted here)` : ""}. Replies include rejections. A success rate appears after ${MIN_SAMPLE} applications.</p>
+    ${table("Kind of job", familyOf, k => FAMILY[k] || (k ? k.replace(/_/g, " ") : "Role not known"))}
+    ${table("CV used", a => ((track[a.listing] || {}).sent || {}).cv, k => k ? (M[k] || {}).label || k : "Not recorded (applied before tracking, or found by email)")}</div>`;
+}
+
 function overviewHTML(apps){
   const sent = apps.filter(a => !["queued","saved"].includes(a.status));
   const n = s2 => apps.filter(a => a.status === s2).length;
@@ -1748,7 +1816,7 @@ function overviewHTML(apps){
         <h3 style="margin-top:16px">📅 Last 8 weeks</h3><div class="tk-chart">${weeklyChart(sent)}</div></div>
       <div class="tk-card"><h3>✅ To do</h3>${todo.length ? `<div class="tk-todo">${todo.join("")}</div>` : `<p class="muted" style="margin:0">Nothing to do right now. Tests, interview invites, requests and deadlines from your emails appear here.</p>`}
         <h3 style="margin-top:16px">🕑 Latest activity</h3>${recent ? `<div class="tk-todo">${recent}</div>` : `<p class="muted" style="margin:0">No activity yet.</p>`}</div>
-    </div>`;
+    </div>${resultsHTML(sent)}`;
 }
 
 let dbF = {q: "", st: "all", sort: "last", type: "all"};

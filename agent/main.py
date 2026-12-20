@@ -260,14 +260,31 @@ def backfill_screening(listings: dict, cfg: dict) -> None:
     print(f"AI screening of older listings: {len(verdicts)} checked, {gone} removed")
 
 
+def lock_kits(listings: dict, cfg: dict) -> int:
+    """Puts the real employers, titles and dates back into every saved CV (no AI needed). Returns how many changed."""
+    bases, changed = resume.base_cvs({}), 0
+    for r in listings.values():
+        ai = r.get("ai") or {}
+        if not isinstance(ai.get("ats_cv"), dict):
+            continue
+        if not isinstance(ai.get("student_ok"), bool):
+            ai["student_ok"] = tailor.is_student(r.get("category", ""), cfg, r.get("kind", "job"), r.get("title", ""))
+        fixed = resume.lock(ai["ats_cv"], bases, ai["student_ok"])
+        if fixed != ai["ats_cv"]:
+            ai["ats_cv"] = fixed
+            changed += 1
+    return changed
+
+
 def backfill_kits(listings: dict, cv_text: str, cfg: dict) -> None:
     """Older good matches without an apply kit get one (best first; one kit per duplicate posting). Kits written before
-    the full posting was read, or from an older profile, are then rewritten."""
+    the full posting was read, from an older profile, or without a plan or a fact check are then rewritten."""
     limit = cfg.get("max_backfill_kits_per_run", 0)
     if not limit:
         return
     pv = profile.current_version()
-    stale = lambda r: bool("ai" in r and pv and (r["ai"] or {}).get("profile_v") != pv)
+    stale = lambda r: bool("ai" in r and pv and ((r["ai"] or {}).get("profile_v") != pv or not (r["ai"] or {}).get("plan")
+                                              or not (r["ai"] or {}).get("fact_checked")))
     have = {dashboard._dupe_key(r) for r in listings.values() if "ai" in r and not stale(r)}
     todo = [r for r in listings.values() if ("ai" not in r or stale(r)) and r.get("check") and r.get("kind") != "event"]
     bal = dict(zip((r["id"] for r in todo), screen.balance(
@@ -431,6 +448,9 @@ def run(dry: bool = False) -> int:
             print(f"Full postings for older listings: {len(read)} read")
             print(f"Re-checked the board against today's rules: {recategorize(listings, cv_text, cfg)} no longer fit")
             backfill_screening(listings, cfg)
+            fixed = lock_kits(listings, cfg)
+            if fixed:
+                print(f"Saved CVs: exact employers, titles and dates restored in {fixed}")
             backfill_kits(listings, cv_text, cfg)
             print(f"Removed {prune(listings, cfg, today)} expired or closed listings, "
                   f"{thin(listings, cfg)} repeats (same role / too many from one company)")

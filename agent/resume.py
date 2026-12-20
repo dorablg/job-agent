@@ -138,3 +138,84 @@ def text(p: dict | None = None) -> str:
     out += ["", "SKILLS"] + [f"{k}: {', '.join(v)}" for k, v in groups.items()]
     out += ["", "LANGUAGES", str(r.get("languages") or "")]
     return "\n".join(out).strip()
+
+
+# ---------------------------------------------------------------- locked history
+def _words(s) -> list[str]:
+    return re.findall(r"[a-z0-9]+", str(s or "").lower())
+
+
+_GENERIC = {"the", "and", "for", "through", "via", "of", "in", "ai", "intern", "internship", "research", "fellowship",
+            "winter", "web", "development", "robotics", "airports", "europe", "eu", "mea", "market", "inc", "ltd"}
+
+
+def _roles(entry: dict, real: list[dict]) -> list[int]:
+    """Which real role(s) an AI-written entry is about: [] = none (invented), 2+ = it merged several roles."""
+    mine = set(_words(entry.get("company"))) - _GENERIC
+    same = [i for i, r in enumerate(real) if mine & (set(_words(r.get("company"))) - _GENERIC)]
+    if len(same) < 2:
+        return same
+    exact = [i for i in same if span(entry.get("dates", "")) == span(real[i].get("dates", ""))]
+    title = set(_words(entry.get("title"))) - _GENERIC
+    own = {i: set(_words(real[i].get("title"))) - _GENERIC
+           - set().union(*(set(_words(real[j].get("title"))) for j in same if j != i)) for i in same}
+    named = [i for i in same if own[i] & title]
+    if len(named) > 1 or (len(exact) == 1 and named and named != exact):
+        return same
+    return exact if len(exact) == 1 else same
+
+
+def lock(cv: dict | None, bases: dict, student_ok: bool = False) -> dict | None:
+    """Her history exactly as in the profile: the AI chooses which roles to show, their order and the bullets, but the
+    employer, title, place and dates are always copied. Entries that match no real role are dropped. Two roles merged
+    into one are split again (with the profile's own bullets), and roles at one company always appear together, so a
+    promotion stays visible. Her two latest employers are always there, so no CV shows a gap. Education is copied too. The same rules run in the browser (lockCv in extension/resume.js)."""
+    real: list[dict] = []
+    for b in (bases or {}).values():
+        real += [e for e in b.get("experience") or [] if not any((e.get("title"), e.get("company")) == (x.get("title"), x.get("company")) for x in real)]
+    if not isinstance(cv, dict) or not real:
+        return cv
+    order, bullets = [], {}
+    for e in cv.get("experience") or []:
+        if not isinstance(e, dict):
+            continue
+        got = _roles(e, real)
+        for i in got:
+            if i not in order:
+                order.append(i)
+                bullets[i] = []
+        if len(got) == 1:
+            raw = e.get("bullets") or []
+            bullets[got[0]] += [str(b) for b in (raw if isinstance(raw, list) else [raw]) if str(b).strip()]
+    if not order:
+        order = list(range(len(real)))
+        bullets = {i: [] for i in order}
+    recent = list(dict.fromkeys(e.get("company") for e in real))[:2]   # her two latest employers are never left out: no gaps
+    order += [i for i, e in enumerate(real) if e.get("company") in recent and i not in order]
+    final = []
+    for i in order:
+        if i in final:
+            continue
+        final += [j for j, r in enumerate(real) if r.get("company") == real[i].get("company")]
+    edu = ((bases.get("research") if student_ok else bases.get("ai")) or next(iter(bases.values()))).get("education") or []
+    return {**cv, "experience": [{**real[i], "bullets": bullets.get(i) or list(real[i].get("bullets") or [])} for i in final],
+            "education": [dict(e) for e in edu] or cv.get("education") or []}
+
+
+def repeats(letter: str, cv: dict | None, n: int = 8) -> list[str]:
+    """Runs of 8+ words the letter copies from the CV's bullets (a letter should add something, not repeat the CV)."""
+    words, out = _words(letter), []
+    grams = set()
+    for e in [x for k in ("experience", "projects") for x in (cv or {}).get(k) or [] if isinstance(x, dict)]:
+        for b in e.get("bullets") or []:
+            w = _words(b)
+            grams |= {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+    i = 0
+    while i <= len(words) - n:
+        g = " ".join(words[i:i + n])
+        if g in grams:
+            out.append(g)
+            i += n
+        else:
+            i += 1
+    return out

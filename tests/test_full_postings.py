@@ -133,11 +133,13 @@ def test_ranked_marks_title_only_and_lowers_it():
     assert t["thin"] and not f["thin"] and f["bal"] > t["bal"]
 
 
-def test_track_a_gets_a_small_head_start(cfg):
+def test_her_2027_role_order_sets_the_head_start(cfg):
     c = lambda f: {"priority": 70, "family": f}
     a, b = dashboard.ranked([opportunity.apply(row(id="f", company="A", check=c("fintech_ops"))),
                              opportunity.apply(row(id="d", company="B", check=c("data")))], cfg.get("family_bonus"))
-    assert a["bal"] == b["bal"] + 5
+    fb = cfg["family_bonus"]
+    assert a["bal"] - b["bal"] == fb["fintech_ops"] - fb["data"]
+    assert fb["fintech_ops"] > fb["ai_training"] > fb["tech_support"] > fb["data"] > fb["research"] > fb["qa"] > fb["customer_success"]
 
 
 def test_matches_are_judged_again_on_the_full_posting(monkeypatch, cfg):

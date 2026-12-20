@@ -415,6 +415,21 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .irow{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
 .irow>span:last-child{flex:none;color:var(--muted);white-space:nowrap}
+.tg.small button{font-size:12.5px;padding:4px 11px}
+.more-h{font-size:17px;margin:26px 0 12px}
+.tcard .why{font-size:12px;font-weight:600;color:var(--accent);margin-bottom:3px;text-transform:none}
+.td-list{max-width:820px}
+.stage{display:flex;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+.stage.now{border-color:var(--accent)}
+.stage h3{margin:0;font-size:17px}
+.sn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--muted);display:grid;place-items:center;font-weight:650}
+.stage.now .sn{background:var(--accent);color:var(--accent-ink)}
+.chips3{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}.chips3 b{color:var(--ink);font-size:15px}
+.inc{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.incf{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.incf input,.incf select{font:inherit;font-size:13.5px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink)}
+.incf input[name=amount]{width:100px}.incf input[name=from]{flex:1;min-width:140px}
+@media (max-width:640px){.stage{padding:14px;gap:10px}}
 .say{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-size:14.5px;line-height:1.55;border-radius:0}
 </style>
 </head>
@@ -454,6 +469,7 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
     <div class="brand"><span class="logo" style="width:34px;height:34px;font-size:17px">F</span><div>Flous<small id="updated"></small></div></div>
     <nav class="nav" id="nav">
       <button data-view="today" class="on"><b class="ni">☀️</b><span>Today</span></button>
+      <button data-view="plan"><b class="ni">🧭</b><span>Plan</span></button>
       <button data-view="discover"><b class="ni">🔎</b><span class="nl-long">All jobs</span><span class="nl-short">Jobs</span></button>
       <button data-view="pipeline"><b class="ni">📨</b><span class="nl-long">Applications</span><span class="nl-short">Applied</span> <span class="count hidden" id="inboxCount"></span></button>
       <button data-view="insights"><b class="ni">📈</b><span>Insights</span></button>
@@ -472,6 +488,9 @@ aside.filters{position:sticky;top:70px;background:var(--panel);border:1px solid 
 
     <!-- TODAY -->
     <section id="v-today"><div id="today"></div></section>
+
+    <!-- PLAN -->
+    <section id="v-plan" class="hidden"><div id="plan"></div></section>
 
     <!-- INSIGHTS -->
     <section id="v-insights" class="hidden"><div id="insights"></div></section>
@@ -794,13 +813,14 @@ function go(v){
   if(v === "inbox"){ v = "pipeline"; pv = "emails"; }   // the old Inbox / Tracker tab lives inside Applications now
   view = v; document.body.dataset.view = v;
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
-  ["today","insights","swipe","discover","search","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
+  ["today","plan","insights","swipe","discover","search","pipeline","inbox","profile"].forEach(x => $("#v-"+x).classList.toggle("hidden", x !== v));
   renderAll(); window.scrollTo(0,0);
 }
 function renderAll(){
   renderKpis();
   if(view === "today") renderToday();
   if(view === "insights") renderInsights();
+  if(view === "plan") renderPlan();
   if(view === "discover"){ renderFilters(); renderCats(); renderCards(); }
   if(view === "pipeline") renderBoard();
   if(view === "swipe") renderSwipe();
@@ -822,12 +842,105 @@ function renderKpis(){
 /* older AI notes talk about her in the third person: speak to her instead */
 const toYou = t => String(t || "").replace(/\bDorra has\b/g, "you have").replace(/\bDorra is\b/g, "you are").replace(/\bDorra's\b/g, "your")
   .replace(/\bDorra\b/g, "you").replace(/(^|[.!?]\s+)you\b/g, (m, p) => p + "You").replace(/(^|[.!?]\s+)your\b/g, (m, p) => p + "Your");
+/* ---------- the 2027 plan: income first, then funded travel, an internship abroad, and the master's ---------- */
+const MONTH = new Date().getMonth(), YEAR = new Date().getFullYear();
+/* what kind of work a job is: she wants task-based and part-time work as much as full-time */
+function workType(r){
+  if(typeOf(r) !== "job") return "";
+  const t = `${r.title} ${r.employment || ""} ${r.salary || ""} ${(r.check || {}).salary || ""}`;
+  if((r.check || {}).family === "ai_training" || /\b(freelance|task|gig|per task|hourly|\/ ?h(ou)?r|contractor|annotat)/i.test(t)) return "task";
+  if(/part[- ]?time/i.test(t)) return "part";
+  if(/contract|temporary|fixed[- ]term|internship/i.test(t)) return r.kind === "internship" ? "intern" : "contract";
+  return "full";
+}
+const WORK_NAME = {task:"Task-based & freelance", part:"Part-time", contract:"Contract", full:"Full-time", intern:"Internship"};
+const isMasters = r => typeOf(r) === "scholarship" && !/exchange|summer school|winter school|visiting|short[- ]term|research stay|mobility/i.test(`${r.title} ${r.category || ""}`);
+const isTravel = r => ["conference","fellowship","mobility"].includes(typeOf(r)) || (typeOf(r) === "scholarship" && !isMasters(r));
+const isIncome = r => typeOf(r) === "job" && r.kind !== "internship";
+/* the stage that gets the third daily pick: internship deadlines run December to March, travel programmes after */
+const SECOND = MONTH <= 2 || MONTH === 11 ? "intern" : MONTH <= 5 ? "travel" : "masters";
+const STAGES = [
+  {k:"income", n:"1", t:"Remote income in EUR or USD", when:"Now: top priority",
+   goal:"Your first paid work from Tunisia: task-based, part-time or full-time. Even €300 to €500 a month counts.", pick:isIncome},
+  {k:"travel", n:"2", t:"A funded trip abroad", when:"By June 2027",
+   goal:"An exchange, research visit, fellowship, summer school or conference that pays your travel and stay.", pick:isTravel},
+  {k:"intern", n:"3", t:"A summer internship abroad", when:"Apply December to March",
+   goal:"Paid, in AI, data, fintech, software or research, ideally with housing, a stipend or relocation help.", pick:r => r.kind === "internship" && typeOf(r) === "job"},
+  {k:"masters", n:"4", t:"Your master's, autumn 2027", when:"Answers in spring and summer",
+   goal:"Go if you are admitted with funding. If not, the internship abroad is plan B, not a failure.", pick:isMasters}];
+const income = () => Object.entries(track).filter(([id, t]) => id.startsWith("income:") && t.status === "income" && !t.deleted)
+  .map(([id, t]) => ({id, ...t})).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+function incomeTotals(rows){
+  const m = {}; for(const x of rows) m[x.cur] = (m[x.cur] || 0) + (+x.amount || 0);
+  return Object.entries(m).map(([c, v]) => `${c === "EUR" ? "€" : c === "USD" ? "$" : ""}${Math.round(v).toLocaleString()}${["EUR","USD"].includes(c) ? "" : " " + c}`).join(" + ") || "0";
+}
+function stageApps(apps, st){
+  return apps.filter(a => {
+    const r = a.listing && L().find(x => x.id === a.listing);
+    if(r) return st.pick(r);
+    if(st.k === "income") return ["job"].includes(a.type) && !/intern/i.test(a.role || "");
+    if(st.k === "intern") return /intern|placement/i.test(a.role || "");
+    if(st.k === "masters") return a.type === "scholarship" && /master|msc|m\.sc|universit|admission/i.test(`${a.role} ${a.company}`);
+    return ["conference","fellowship","mobility"].includes(a.type);
+  });
+}
+function renderPlan(){
+  const apps = unifiedApps().filter(a => !["queued","saved"].includes(a.status));
+  const pool = todayPool(), inc = income();
+  const month = new Date().toISOString().slice(0, 7), thisMonth = inc.filter(x => (x.date || "").startsWith(month));
+  const card = st => {
+    const mine = stageApps(apps, st), open = pool.filter(r => st.pick(r) && canApply(r)).sort((a, b) => rankOf(b) - rankOf(a));
+    const pos = mine.filter(a => gotFurther(a) || a.status === "offer").length, rej = mine.filter(a => a.status === "rejected").length;
+    const soon = open.filter(r => r.deadline).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 3);
+    const now = st.k === "income" || st.k === SECOND;
+    return `<div class="stage ${now ? "now" : ""}"><div class="sn">${st.n}</div><div style="min-width:0;flex:1">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>${st.t}</h3><span class="odds ${now ? "good" : "low"}">${st.when}</span></div>
+      <p class="muted" style="margin:4px 0 10px">${st.goal}</p>
+      <div class="chips3"><span><b>${open.length}</b> open to you now</span><span><b>${mine.length}</b> applied</span><span><b style="color:var(--good)">${pos}</b> moved forward</span><span><b style="color:var(--bad)">${rej}</b> rejected</span></div>
+      ${st.k === "income" ? `<div class="inc"><div><b style="font-size:20px">${incomeTotals(thisMonth)}</b> <span class="muted">earned this month · ${incomeTotals(inc)} in total</span></div>
+        <form id="incForm" class="incf"><input name="amount" type="number" min="0" step="0.01" placeholder="Amount" required>
+          <select name="cur"><option>EUR</option><option>USD</option><option>TND</option></select>
+          <input name="from" placeholder="From (e.g. Outlier)" required><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}" required>
+          <button class="btn small primary">Add income</button></form>
+        ${inc.slice(0, 6).map(x => `<div class="irow"><span>${esc(x.from)} <span class="muted">· ${fmtDate(x.date)}</span></span><span>${esc(x.amount)} ${esc(x.cur)} <a href="#" data-del="${esc(x.id)}" title="Remove">✕</a></span></div>`).join("")}</div>` : ""}
+      ${st.k === "masters" ? mine.map(a => `<div class="irow"><span><b style="font-weight:600">${esc(a.company)}</b>${a.role ? ` · ${esc(a.role)}` : ""}</span><span>${esc(STATUSES[a.status] || a.status)}</span></div>`).join("") || `<p class="muted" style="margin:0">Mark your master's applications as Applied in All jobs (Programs) so they show here.</p>` : ""}
+      ${soon.length && st.k !== "masters" ? `<p style="margin:10px 0 4px;font-size:13px;color:var(--muted)">Closing soonest</p>${soon.map(r => `<div class="irow"><a href="#" data-id="${esc(r.id)}">${esc(r.title)}</a><span>${fmtDate(r.deadline)}</span></div>`).join("")}` : ""}
+      ${open.length ? `<p style="margin:10px 0 0"><a href="#" data-stage="${st.k}">See all ${open.length} →</a></p>` : ""}</div></div>`;
+  };
+  $("#plan").innerHTML = `<header class="phead"><div><h1>Your 2027 plan</h1><p>Income first, then travel, an internship abroad and your master's. Flous ranks everything by this order.</p></div></header>
+    <div class="ins"><h3>This month</h3><p class="say">${SECOND === "intern" ? "Apply to remote paid work every day, and to summer internships abroad now: most of them close between January and March."
+      : SECOND === "travel" ? "Keep applying to remote work, and apply to funded summer schools, exchanges and conferences for June and July." : "Keep applying to remote work while you wait for your master's answers."}</p>
+      <p class="muted" style="margin:6px 0 0;font-size:13.5px">Plan A: funded master's + internship · Plan B: paid internship abroad · Plan C: remote income + funded research exchange</p></div>
+    ${STAGES.map(card).join("")}`;
+  const P = $("#plan");
+  const f = P.querySelector("#incForm");
+  if(f) f.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); const id = "income:" + Date.now();
+    track[id] = {status:"income", amount:+v.amount, cur:v.cur, from:v.from.trim().slice(0, 60), date:v.date}; touch(id); store("track", track); toast("Income saved"); renderPlan(); };
+  P.querySelectorAll("[data-del]").forEach(a => a.onclick = e => { e.preventDefault(); const t = track[a.dataset.del]; if(!t) return;
+    t.deleted = true; t.status = "skip"; touch(a.dataset.del); store("track", track); renderPlan(); });
+  P.querySelectorAll("[data-id]").forEach(a => a.onclick = e => { e.preventDefault(); openDrawer(a.dataset.id); });
+  P.querySelectorAll("[data-stage]").forEach(a => a.onclick = e => { e.preventDefault(); const k = a.dataset.stage;
+    F.group = {income:"all", travel:"programs", intern:"intern", masters:"programs"}[k]; store("filters", F); go("discover"); });
+}
+/* the three applications worth her time today: two for income, one for the stage whose deadlines are running now */
+function todayThree(sure){
+  const by = f => sure.filter(f).sort((a, b) => rankOf(b) - rankOf(a));
+  const inc = by(isIncome);
+  // the stage whose deadlines run now; if nothing there is open to her, the next stage that has something
+  const order = [SECOND, ...["intern","travel","masters"].filter(k => k !== SECOND)];
+  const second = order.map(k => by(STAGES.find(s => s.k === k).pick)).find(x => x.length) || [];
+  const out = [...inc.slice(0, second.length ? 2 : 3)];
+  for(const r of second) if(out.length < 3 && !out.includes(r)) out.push(r);
+  for(const r of inc) if(out.length < 3 && !out.includes(r)) out.push(r);
+  return out;
+}
+
 /* ---------- Today: a short list of jobs she can really be hired for, best first ---------- */
 const SHELVES = [["all","All"],["ai","AI & ML"],["other","Other jobs"],["intern","Internships"],["reloc","Relocation"],["programs","Programs"]];
 const SHELF_NAME = Object.fromEntries(SHELVES);
 const shelfOf = r => r.group || (typeOf(r) !== "job" ? "programs" : r.kind === "internship" ? "intern" : "other");
-let TG = store("todayShelf") || "all";
-const TODAY_N = 8;
+let TG = store("todayShelf") || "all", WT = store("todayWork") || "all";
+const TODAY_N = 6;
 function oddsOf(r){
   const c = r.check || {}, v = c.hire ?? c.chance;
   if(v == null) return null;
@@ -843,7 +956,7 @@ function todayPool(){
   return L().filter(r => !r.ghost && !r.closed && ["new","saved"].includes(st(r.id)) && r.verdict !== "rejected"
     && !(r.company && muted.includes(r.company.toLowerCase())) && (days(r.deadline) ?? 1) >= 0);
 }
-function todayCard(r){
+function todayCard(r, reason){
   const o = oddsOf(r), el = r.elig || {}, c = r.check || {}, kit = !!(r.ai && r.ai.cover_letter);
   const where = r.mode === "remote" ? "Remote" : (r.location || "Location not stated");
   const pay = r.salary || (r.currency && r.currency !== "unverified" ? r.currency : "");
@@ -853,7 +966,8 @@ function todayCard(r){
   return `<article class="tcard" data-id="${esc(r.id)}">
     <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
       <div style="min-width:0"><h3>${esc(r.title)}</h3>
-      <div class="meta">${esc([r.company, where.length > 60 ? where.slice(0, 60) + "…" : where, pay].filter(Boolean).join(" · "))}</div></div>
+      ${reason ? `<div class="why">${esc(reason)}</div>` : ""}
+      <div class="meta">${esc([r.company, where.length > 60 ? where.slice(0, 60) + "…" : where, WORK_NAME[workType(r)], pay].filter(Boolean).join(" · "))}</div></div>
       ${o ? `<span class="odds ${o[0]}">${o[1]}</span>` : ""}</div>
     <div class="line"><span style="color:var(--good)">${okLine[0]}</span><span>${okLine[1]}</span></div>
     ${c.why ? `<div class="line"><span style="color:var(--muted)">→</span><span>${esc(c.why)}</span></div>` : ""}
@@ -866,7 +980,13 @@ function renderToday(){
   const pool = todayPool(), sure = pool.filter(canApply);
   const n = k => sure.filter(r => k === "all" || shelfOf(r) === k).length;
   if(TG !== "all" && !n(TG)) TG = "all";
-  const shelf = sure.filter(r => TG === "all" || shelfOf(r) === TG).sort((a, b) => rankOf(b) - rankOf(a));
+  const three = todayThree(sure), why = r => isIncome(r) ? "For income"
+    : STAGES[2].pick(r) ? (r.mode === "remote" ? "Summer internship" : "Internship abroad") + (r.deadline ? `: closes ${fmtDate(r.deadline)}` : "")
+    : isMasters(r) ? "For your master's" : `${r.mode === "remote" ? "Remote" : "Funded"} ${({conference:"conference", fellowship:"fellowship", mobility:"travel programme"})[typeOf(r)] || "programme"}` + (r.deadline ? `: closes ${fmtDate(r.deadline)}` : "");
+  const wt = sure.filter(r => !three.includes(r) && (TG === "all" || shelfOf(r) === TG));
+  const wn = k => wt.filter(r => k === "all" || workType(r) === k).length;
+  if(WT !== "all" && !wn(WT)) WT = "all";
+  const shelf = wt.filter(r => WT === "all" || workType(r) === WT).sort((a, b) => rankOf(b) - rankOf(a));
   const top = shelf.slice(0, TODAY_N), unsure = pool.filter(r => !canApply(r) && (TG === "all" || shelfOf(r) === TG)).length;
   const apps = unifiedApps(), sent = apps.filter(a => !["queued","saved"].includes(a.status));
   const waiting = sent.filter(a => a.status === "applied"), follow = waiting.filter(a => workDays(a.first) >= FOLLOW_UP);
@@ -876,23 +996,30 @@ function renderToday(){
     .sort((p, q) => (p.x.due || "9999").localeCompare(q.x.due || "9999")).slice(0, 4);
   const hello = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 18 ? "Good afternoon" : "Good evening";
   $("#today").innerHTML = `<header class="phead"><div><h1>${hello}, ${esc((D.applicant || {}).first_name || "")}</h1>
-      <p>${shelf.length ? `${Math.min(TODAY_N, shelf.length)} of ${shelf.length} ${TG === "all" ? "opportunities" : SHELF_NAME[TG].toLowerCase()} you can apply to from where you live, best first.` : "Nothing new you can apply to right now."}</p></div>
-      <div class="pact"><button class="btn small" data-swipe>Swipe through them</button></div></header>
+      <p>${three.length ? `Your ${three.length} applications for today: the best chances of paid work${three.some(r => !isIncome(r)) ? ", plus one for the next step of your plan" : ""}.` : "Nothing new you can apply to right now."}</p></div>
+      <div class="pact"><button class="btn small" data-plan>Your 2027 plan</button><button class="btn small" data-swipe>Swipe</button></div></header>
+    <div class="td-grid"><div>${three.map(r => todayCard(r, why(r))).join("")}</div>
+    <aside class="side">SIDE</aside></div>
+    <h2 class="more-h">More you can apply to</h2>
     <div class="tg">${SHELVES.map(([k, t]) => `<button class="${TG === k ? "on" : ""}" data-shelf="${k}">${t}<span class="n">${n(k)}</span></button>`).join("")}</div>
-    <div class="td-grid"><div>${top.map(todayCard).join("") || `<div class="tcard"><h3>All caught up</h3><p class="muted" style="margin:6px 0 0">New jobs arrive every few hours. Meanwhile, see <a href="#" data-all>all jobs</a>.</p></div>`}
-      <p class="muted" style="font-size:13px;margin:12px 2px">${shelf.length > TODAY_N ? `${shelf.length - TODAY_N} more in <a href="#" data-all>All jobs</a>. ` : ""}${unsure ? `${unsure} more where the employer doesn't say they hire from Tunisia: they're in All jobs, but expect quick automatic rejections there.` : ""}</p></div>
-      <aside class="side"><h4>Your applications</h4>
+    <div class="tg small">${["all","task","part","contract","full"].map(k => `<button class="${WT === k ? "on" : ""}" data-work="${k}">${k === "all" ? "Any kind of work" : WORK_NAME[k]}<span class="n">${wn(k)}</span></button>`).join("")}</div>
+    <div class="td-list">${top.map(r => todayCard(r)).join("") || `<div class="tcard"><h3>All caught up</h3><p class="muted" style="margin:6px 0 0">New jobs arrive every few hours. Meanwhile, see <a href="#" data-all>all jobs</a>.</p></div>`}
+      <p class="muted" style="font-size:13px;margin:12px 2px">${shelf.length > TODAY_N ? `${shelf.length - TODAY_N} more in <a href="#" data-all>All jobs</a>. ` : ""}${unsure ? `${unsure} more where the employer doesn't say they hire from Tunisia: they're in All jobs, but expect quick automatic rejections there.` : ""}</p></div>`.replace("SIDE", `<h4>This month</h4>
+        <div class="row"><span>Earned</span><b style="color:var(--good)">${incomeTotals(income().filter(x => (x.date || "").startsWith(today.slice(0, 7))))}</b></div>
+        <h4 style="margin-top:14px">Your applications</h4>
         <div class="row"><span>Waiting for a reply</span><b>${waiting.length}</b></div>
         <div class="row"><span>Follow up now</span><b style="color:${follow.length ? "var(--warn)" : "inherit"}">${follow.length}</b></div>
         <div class="row"><span>Tests and interviews</span><b>${sent.filter(a => ["assessment","interview"].includes(a.status)).length}</b></div>
         ${tasks.length ? `<h4 style="margin-top:14px">To do</h4>${tasks.map(({a, x}) => `<div class="row" style="display:block"><b style="font-weight:600">${esc(a.company)}</b><br><span class="muted" style="font-size:13px">${esc(x.action || x.summary || "")}${x.due ? ` · by ${fmtDate(x.due)}` : ""}</span></div>`).join("")}` : ""}
         ${follow.length ? `<h4 style="margin-top:14px">Follow up with</h4>${follow.slice(0, 4).map(a => `<div class="row"><span>${esc(a.company)}</span><span class="muted">${workDays(a.first)} work days</span></div>`).join("")}` : ""}
-        <p style="margin:12px 0 0"><a href="#" data-insights>Why you get rejected →</a></p></aside></div>`;
+        <p style="margin:12px 0 0"><a href="#" data-insights>Why you get rejected →</a></p>`);
   const T = $("#today");
   T.querySelectorAll("[data-shelf]").forEach(b => b.onclick = () => { TG = b.dataset.shelf; store("todayShelf", TG); renderToday(); });
   T.querySelectorAll("[data-all]").forEach(a => a.onclick = e => { e.preventDefault(); F.group = TG; store("filters", F); go("discover"); });
   T.querySelectorAll("[data-insights]").forEach(a => a.onclick = e => { e.preventDefault(); go("insights"); });
   T.querySelector("[data-swipe]").onclick = () => go("swipe");
+  T.querySelector("[data-plan]").onclick = () => go("plan");
+  T.querySelectorAll("[data-work]").forEach(b => b.onclick = () => { WT = b.dataset.work; store("todayWork", WT); renderToday(); });
   T.querySelectorAll(".tcard[data-id]").forEach(c => c.onclick = e => {
     const id = c.dataset.id;
     if(e.target.closest("[data-na]")) return notApplicable(id);

@@ -553,7 +553,10 @@ min_score: 40                 # 0-100; raise to get fewer, better alerts
 max_alerts_per_run: 15
 # A small head start in "Top priority for me" for the kinds of work that use her payments and support experience
 # (Track A). Measured on 20 Dec 2026: only 17 of 98 jobs were in these families.
-family_bonus: {fintech_ops: 5, tech_support: 3}
+# Her 2027 order of roles (fintech/payments and fraud first, then AI training, support, data, research, QA).
+# Generic customer service and junior ML engineering are not main targets: they rank a little lower.
+family_bonus: {fintech_ops: 10, ai_training: 8, tech_support: 6, data: 4, research: 3, qa: 2,
+               ai: 0, software: -1, customer_success: -3, business_ops: -3, other: -4}
 max_ai_tailoring_per_run: 6   # new matches that get a full apply kit each run (free AI quota)
 max_backfill_kits_per_run: 6  # older good matches that still have no kit
 screen_new_per_run: 200       # new matches the AI checks each run
